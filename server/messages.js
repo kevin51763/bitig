@@ -7,9 +7,13 @@
      POST   /api/messages            读者留言。正文是 JSON：
                                        { kind: 'fix' | 'material' | 'other', text: 留言, contact: 联系方式（可空）,
                                          from: 留言前所在的栏目（可空）, website: 必须为空（见下面的“防垃圾”） }
-     GET    /api/messages            全部留言，新的在前                    ┐
-     POST   /api/messages/3/done     把第 3 条标为已处理（再发一次改回未处理） │ 这三个要带密码：
-     DELETE /api/messages/3          删掉第 3 条                           ┘ 请求头 X-Admin-Password
+     GET    /api/messages/new        上次查看之后新来了几条，如 { new: 3 }。不要密码，admin.html 在输入密码的地方显示这个数。
+                                       只给数目，不给内容
+     GET    /api/messages            全部留言，新的在前；seen 是上次看到的最后一条的编号  ┐
+     POST   /api/messages/3/done     把第 3 条标为已处理（再发一次改回未处理）      │ 这三个要带密码：
+     DELETE /api/messages/3          删掉第 3 条                                 ┘ 请求头 X-Admin-Password
+
+   “新留言”：每次输对密码看留言，服务器就记下这时最后一条的编号；编号比它大的就是新留言。
 
    服务器上的两个文件（都在 /var/www/bitig/data/，不在仓库里）：
      admin-password.txt   查看留言的密码。没有这个文件时，留言照收，但谁也看不了
@@ -50,12 +54,19 @@ module.exports = function (app, dataDir) {
     source  TEXT NOT NULL DEFAULT '',   -- 留言前所在的栏目，如 dict-manhan
     done    INTEGER NOT NULL DEFAULT 0  -- 1 是已处理
   )`);
+  // 零碎的记录。现在只有一项：seen，上次看留言时最后一条的编号
+  db.exec('CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)');
   // 写法固定的语句先备好。留言的内容一律作为参数（?）交给数据库，不拼进语句里
   const insert = db.prepare('INSERT INTO messages (time, kind, text, contact, source) VALUES (?, ?, ?, ?, ?)');
   const countDay = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE time >= ?');
   const selectAll = db.prepare('SELECT id, time, kind, text, contact, source, done FROM messages ORDER BY id DESC');
   const toggle = db.prepare('UPDATE messages SET done = 1 - done WHERE id = ?');
   const remove = db.prepare('DELETE FROM messages WHERE id = ?');
+  const countAfter = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE id > ?');
+  const lastId = db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM messages');
+  const getSeen = db.prepare("SELECT value FROM state WHERE key = 'seen'");
+  const setSeen = db.prepare("INSERT INTO state (key, value) VALUES ('seen', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+  const seen = () => (getSeen.get() || { value: 0 }).value;
 
   /* 计数：某个地址在 10 分钟内做了几次某件事 */
   function counter() {
@@ -134,9 +145,18 @@ module.exports = function (app, dataDir) {
     });
   });
 
+  /* 新来了几条。不要密码，只给数目 */
+  app.get('/api/messages/new', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try { res.json({ new: countAfter.get(seen()).n }); }
+    catch (e) { res.status(500).json({ note: '数据库读不出来' }); }
+  });
+
   app.get('/api/messages', (req, res) => {
     if (!admin(req, res)) return;
-    res.json({ messages: selectAll.all() });
+    const before = seen();
+    setSeen.run(lastId.get().n);   // 这些都看过了，以后不再算作新留言
+    res.json({ messages: selectAll.all(), seen: before });
   });
   app.post('/api/messages/:id/done', (req, res) => {
     if (!admin(req, res)) return;

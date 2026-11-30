@@ -488,7 +488,7 @@ cat /var/www/bitig/data/admin-password.txt
 
 **看留言**
 
-打开 `bitig.ink/admin.html`，输入密码。也可以在页脚两秒内连点左下角的网站名 5 下（`js/router.js`），页面上没有提示；词典页没有页脚，要到别的页面去点。每条留言可以“标为已处理”或“删除”。密码记在当前的标签页里，关掉标签页就要重新输入。没有新留言的提醒，要自己隔几天去看一次。
+打开 `bitig.ink/admin.html`，输入密码。也可以在页脚两秒内连点左下角的网站名 5 下（`js/router.js`），页面上没有提示；词典页没有页脚，要到别的页面去点。输入密码的地方会显示上次查看之后新来了几条，不用输密码就能看到；进去以后，这几条标着“新”。每条留言可以“标为已处理”或“删除”。密码记在当前的标签页里，关掉标签页就要重新输入。没有主动的提醒，要自己隔几天打开看一次。
 
 **各部分在哪**
 
@@ -496,7 +496,7 @@ cat /var/www/bitig/data/admin-password.txt
 | --- | --- |
 | `js/pages/contact.js` | 网页部分：留言的表单 |
 | `admin.html` | 查看留言的页面。页面本身谁都能打开，没有密码看不到留言 |
-| `server/messages.js` | 服务器部分：接口 `/api/messages`，收留言、核对密码 |
+| `server/messages.js` | 服务器部分：接口 `/api/messages`，收留言、核对密码；`/api/messages/new` 不要密码，只告诉新来了几条 |
 | 服务器上的 `data/messages.db` | 留言，SQLite 数据库。不在仓库里，别人下载不到 |
 | 服务器上的 `data/admin-password.txt` | 密码。没有这个文件时，留言照收，但看不了 |
 | `config/site.js` 的 `contact` | 开关。改成 `false`，页脚和资料库顶上不再有“问题反馈”链接 |

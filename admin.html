@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 查看读者留言的页面，只给网站的主人用：bitig.ink/admin.html。
      要输入密码（服务器上 /var/www/bitig/data/admin-password.txt 里的那一串）才看得到留言。
+     不输密码也能看到上次查看之后新来了几条（接口 /api/messages/new），这些留言在列表里标着“新”。
      这个页面本身谁都能打开，里面没有任何秘密；留言由服务器的接口 /api/messages 提供（server/messages.js）。
      安装和用法见 README 的“留言”。没有服务器的地方（GitHub Pages 上的副本）用不了。 -->
 <meta name="robots" content="noindex">
@@ -22,6 +23,8 @@
   .msg.done { opacity: .55; }
   .msg .meta { font-size: .8rem; color: var(--ink-soft); display: flex; gap: .8rem; flex-wrap: wrap; }
   .msg .meta b { color: var(--seal); font-weight: 600; }
+  .msg .meta .new { color: var(--sheet); background: var(--seal); border-radius: 3px; padding: 0 .35em; }
+  #news { margin: -.4rem 0 1rem; }
   .msg .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
   .msg .contact { font-size: .88rem; }
   .msg .ops { display: flex; gap: .5rem; margin-top: .5rem; }
@@ -36,6 +39,8 @@
   <button type="submit" class="btn primary">查看留言</button>
   <span class="small" id="login-note"></span>
 </form>
+<!-- 上次查看之后新来了几条，不用密码 -->
+<p class="small" id="news" hidden></p>
 
 <!-- 留言列表，输对密码后显示 -->
 <div id="board" hidden>
@@ -55,6 +60,7 @@
   var API = '/api/messages';
   var KEY = 'bitig-admin';   // 密码记在这个标签页里，关掉标签页就忘
   var pass = '', all = [], filter = 'todo';
+  var seen = null;   // 这次打开之前看到的最后一条的编号，比它大的标“新”
   try { pass = sessionStorage.getItem(KEY) || ''; } catch (e) {}
 
   /* 带着密码向服务器要数据。密码不对时回到输入密码的地方 */
@@ -73,10 +79,23 @@
     try { sessionStorage.removeItem(KEY); } catch (e) {}
     $('board').hidden = true; $('login').hidden = false;
     $('login-note').textContent = note || '';
+    news();
+  }
+  /* 在输入密码的地方显示新来了几条。没有服务器或出错时什么也不显示 */
+  function news() {
+    var box = $('news');
+    box.hidden = true;
+    fetch(API + '/new', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || typeof d.new !== 'number' || !$('board').hidden) return;
+      box.textContent = d.new ? '有 ' + d.new + ' 条新留言。' : '没有新留言。';
+      box.hidden = false;
+    }, function () {});
   }
   function load() {
     return call('GET', API).then(function (d) {
       all = d.messages || [];
+      if (seen === null) seen = d.seen || 0;   // 只取第一次的；之后标为已处理、删除时也会重新读，那时服务器已记成全看过了
+      $('news').hidden = true;
       try { sessionStorage.setItem(KEY, pass); } catch (e) {}
       $('login').hidden = true; $('board').hidden = false; $('login-note').textContent = '';
       draw();
@@ -100,6 +119,7 @@
     show.forEach(function (m) {
       var box = el('div', 'msg' + (m.done ? ' done' : ''));
       var meta = el('div', 'meta');
+      if (m.id > seen) meta.appendChild(el('span', 'new', '新'));
       meta.appendChild(el('b', '', KIND[m.kind] || m.kind));
       meta.appendChild(el('span', '', m.time));
       if (m.source) meta.appendChild(el('span', '', '来自 ' + m.source));
@@ -130,7 +150,7 @@
   });
   $('reload').addEventListener('click', load);
   $('logout').addEventListener('click', function () { logout(''); });
-  if (pass) load();
+  if (pass) load(); else news();
 })();
 </script>
 </body>
