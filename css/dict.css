@@ -58,9 +58,9 @@ body.in-dict .site-foot { display: none; }
 .dx-clear[hidden] { display: none; }
 .dx-tools { margin-left: auto; order: 1; display: inline-flex; gap: 8px; white-space: nowrap; }
 /* “收起原文”“转写规则”两个按钮：与输入方式按钮同样的方框 */
-.dx-legend-btn, .dx-spine-btn, .dx-col-btn { font: inherit; font-size: 13px; padding: 1px 12px; cursor: pointer; border-radius: 2px; background: var(--sheet); color: var(--lapis); border: 1px solid var(--rule); }
-.dx-legend-btn:hover, .dx-spine-btn:hover, .dx-col-btn:hover { border-color: var(--lapis); }
-.dx-legend-btn[aria-expanded="true"], .dx-col-btn[aria-pressed="true"] { background: var(--lapis); border-color: var(--lapis); color: var(--sheet); }
+.dx-legend-btn, .dx-spine-btn, .dx-col-btn, .dx-fz-btn { font: inherit; font-size: 13px; padding: 1px 12px; cursor: pointer; border-radius: 2px; background: var(--sheet); color: var(--lapis); border: 1px solid var(--rule); }
+.dx-legend-btn:hover, .dx-spine-btn:hover, .dx-col-btn:hover, .dx-fz-btn:hover { border-color: var(--lapis); }
+.dx-legend-btn[aria-expanded="true"], .dx-col-btn[aria-pressed="true"], .dx-fz-btn[aria-pressed="true"] { background: var(--lapis); border-color: var(--lapis); color: var(--sheet); }
 /* 两个下拉框：转写规则（.dx-legend）和词典来源（.dx-dictpanel）。样子相同，浮在结果区上方，不挤动页面 */
 .dx-legend, .dx-dictpanel { position: absolute; grid-column: 2 / 3; left: 0; right: 0; top: calc(100% + 6px);
   /* 放在顶栏网格的第二列：左右边与上面的输入框、查询方式对齐；上下以整个顶栏为准，从顶栏下方展开 */
