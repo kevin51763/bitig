@@ -14,6 +14,9 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var CJK = /[぀-ヿ㐀-鿿豈-﫿]/;
   var PAGE = 50;   // 每页条数
+  /* 查询结果按分数排，小的在前：完全相同 0–1 万多，词首相同 2 万多，按辅音查到的 2.5 万多，
+     词中包含 3 万、4 万多，拼写相近 5 万以上（数字后几位是词头长短，短的在前） */
+  var CONS = 25000;
   // 服务器的接口通不通。有一次不通（没有服务器、断网），这次打开网站就不再试，各部词典都走老办法
   var apiDown = !/^https?:$/.test(location.protocol);
   var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 8; } }); }, 1); };
@@ -61,6 +64,24 @@
       var t = pp; pp = prev; prev = cur; cur = t;
     }
     return prev[lb];
+  }
+  /* 只输辅音的查询：读者分不清元音时，可以只打辅音，词首是元音的打一个元音占位（打哪个都行）。
+     要用这个办法，这种文字的转写程序要提供 vowels（归并后的元音字母）和 skeleton（归并后的写法 → 只留辅音的写法），
+     目前只有蒙古文有，见 js/dict/translit-mn.js。
+     fq 是归并后的输入。除了每个词的开头，其余都是辅音，并且至少有两个辅音时，返回它只留辅音的写法；否则返回 null。
+     只打一个辅音时不算（边打边查，打出第一个字母时仍按原来的办法列出以它开头的词） */
+  function consonantQuery(lang, fq) {
+    if (!lang.skeleton || !fq) return null;
+    var n = 0, words = fq.split(' ');
+    for (var w = 0; w < words.length; w++) {
+      var s = words[w], j = 0;
+      while (j < s.length && lang.vowels.indexOf(s[j]) >= 0) j++;
+      for (; j < s.length; j++) {
+        if (lang.vowels.indexOf(s[j]) >= 0) return null;
+        n++;
+      }
+    }
+    return n >= 2 ? lang.skeleton(fq) : null;
   }
   async function fetchText(url) {
     var res = await fetch(url);
@@ -289,7 +310,9 @@
     function looseItems(e, id) {
       var lang = C.inputs.filter(function (x) { return x.id === id; })[0].lang;
       return C.looseOf(e, id, alts).map(function (x) {
-        return { s: foldWith(lang, lang.display(x.r)), r: x.r, d: x.d == null ? -1 : x.d };
+        var s = foldWith(lang, lang.display(x.r));
+        // k：只留辅音的写法，供只输辅音的查询用（见 consonantQuery）
+        return { s: s, k: lang.skeleton ? lang.skeleton(s) : '', r: x.r, d: x.d == null ? -1 : x.d };
       });
     }
     function looseState(id) { return LOOSE[id] || (LOOSE[id] = { list: new Array(E.length), done: 0 }); }
@@ -339,13 +362,20 @@
       var fq = foldWith(lang, nq), out = [], mask = maskOn();
       if (!fq) return out;
       var LL = looseList(inputId), wild = /[*?]/.test(q), re = null;
-      if (wild) {
-        // 通配符两侧的文字分别归并，再拼成正则
-        re = new RegExp('^' + nq.split(/([*?])/).map(function (p) {
+      // 只输辅音（见 consonantQuery）：cq 是输入只留辅音的写法，只在“综合”方式下用
+      var cq = mode === 'smart' ? consonantQuery(lang, fq) : null, cre = null;
+      /* 通配符两侧的文字分别归并（只输辅音时再只留辅音），再拼成正则。
+         要先按通配符切开再 normInput：蒙古文的 normInput 会把 * 当作栗林均写法里的记号删掉 */
+      var wildRe = function (conv) {
+        return new RegExp('^' + q.split(/([*?])/).map(function (p) {
           if (p === '*') return '.*';
           if (p === '?') return '.';
-          return foldWith(lang, p).replace(/[.+^${}()|[\]\\]/g, '\\$&');
+          return conv(foldWith(lang, lang.normInput ? lang.normInput(p) : p)).replace(/[.+^${}()|[\]\\]/g, '\\$&');
         }).join('') + '$');
+      };
+      if (wild) {
+        re = wildRe(function (s) { return s; });
+        if (cq) cre = wildRe(lang.skeleton);
       }
       var maxD = fq.length <= 2 ? 0 : fq.length <= 4 ? 1 : 2;
       for (var i = 0; i < E.length; i++) {
@@ -365,7 +395,11 @@
             }
             if (s < Infinity) s += lk.length;
           }
-          if (s === Infinity && !wild && (mode === 'smart' || mode === 'fuzzy') && maxD > 0) {
+          /* 辅音相同的词排在完全相同、词首相同之后，词中包含之前：只打辅音时，词中包含这几个字母的词
+             往往成百上千（如 lk、ng），排在前面会把要找的词埋掉 */
+          if (cq && s >= CONS && (wild ? cre.test(it.k) : it.k === cq)) s = CONS + lk.length;
+          // 只输辅音时不再找拼写相近的词：拿辅音去和整个词比编辑距离，没有意义
+          if (s === Infinity && !wild && !cq && (mode === 'smart' || mode === 'fuzzy') && maxD > 0) {
             var dd = lev(fq, lk, maxD);
             if (dd > maxD && lk.indexOf(' ') > 0 && fq.indexOf(' ') < 0) {
               var ws = lk.split(' ');
@@ -375,7 +409,8 @@
           }
           if (s < best) best = s;
         }
-        if (best < Infinity) out.push({ i: i, score: best });
+        // c：这一条是按辅音查到的（状态行据此说明）
+        if (best < Infinity) out.push(cq && best >= CONS && best < CONS + 5000 ? { i: i, score: best, c: true } : { i: i, score: best });
       }
       return sortOut(out);
     }
@@ -505,9 +540,10 @@
     }
     function drawStatus() {
       var n = pages(), fuzzyOnly = lastHits.length && lastHits[0].score >= 50000 && !defMode;
+      var consOnly = lastHits.length && lastHits[0].c && !defMode;
       statusEl.innerHTML = '<span>' + (defMode ? (C.defPrefix || '释义中含') + '“' + esc(lastQ) + '”的词头 ' : '') +
         '<b>' + lastHits.length.toLocaleString() + '</b> 条结果' +
-        (fuzzyOnly ? '，未见完全相符者，以下为拼写相近的词' : '') +
+        (fuzzyOnly ? '，未见完全相符者，以下为拼写相近的词' : consOnly ? '，未见完全相符者，以下为辅音相同的词' : '') +
         ' <span class="dx-ms">（' + lastMs + ' 毫秒）</span></span>' +
         (n > 1 ? '<span class="dx-pg-mini"><button type="button" data-pg="' + (page - 1) + '" aria-label="上一页"' + (page === 0 ? ' disabled' : '') + '>‹</button>' +
           '<span>第 ' + (page + 1) + ' / ' + n + ' 页</span>' +
@@ -550,7 +586,9 @@
     function drawSpine() {
       var q = qEl.value.trim();
       var top = selected >= 0 ? E[selected] : (lastHits.length && q === lastQ ? E[lastHits[0].i] : null);
-      spineEl.innerHTML = C.spine(ctx({ q: q, top: top, selectedEntry: selected >= 0, def: q && (modeEl.value === 'def' || CJK.test(q)) }));
+      // 释义反查和只输辅音时，左栏不照输入写原文（写出来也不成词），改显示首条结果
+      var lang = input().lang, cons = q && modeEl.value === 'smart' && !!consonantQuery(lang, foldWith(lang, lang.normInput ? lang.normInput(q) : q));
+      spineEl.innerHTML = C.spine(ctx({ q: q, top: top, selectedEntry: selected >= 0, def: q && (modeEl.value === 'def' || CJK.test(q) || cons) }));
     }
 
     /* 按词条的固定网址（/dict/manhan/abka）打开的那个词条：pinQ 是替读者填进输入框的写法，pinI 是词条的序号。
@@ -668,7 +706,11 @@
       drawStatus();
       drawSpine();
       if (!lastHits.length) {
+        // 这种文字能只输辅音查询，读者又输了元音的，先提示这个办法
+        var lang = input().lang, consTip = !defMode && lang.skeleton && modeEl.value === 'smart' &&
+          !consonantQuery(lang, foldWith(lang, lang.normInput ? lang.normInput(q) : q));
         listEl.innerHTML = '<div class="dx-note"><h2>没有找到“' + esc(q) + '”</h2><p>' +
+          (consTip ? '拿不准元音的，可以只输入辅音：元音都不打，词首是元音的打一个元音占位，打哪个都行。例如 aimaγ 打 amγ，mongγol 打 mngγl。</p><p>' : '') +
           (defMode ? '换个说法，或减少关键词。' :
             '可以改用“近似拼写”，或用 * 代替不确定的部分，例如 ' + esc(q.slice(0, 3)) + '*。也请检查输入方式、所选词典与转写规则。') + '</p></div>';
         return;

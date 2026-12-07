@@ -72,6 +72,18 @@
     return academic(s.normalize('NFC').replace(/sh/g, '\u0161').replace(/ch/g, '\u010D').replace(/gh/g, '\u03B3'));
   }
 
-  root.MN = { toScript: toMongolian, display: academic, foldChar: foldChar, normInput: normInput };
+  /* 只输辅音的查询（查询程序在 js/dict/core.js）：读者分不清元音时，可以只打辅音，
+     词首是元音的，打一个元音占位，打哪个都行。如 aimaγ 打 amγ，mongγol 打 mngγl。
+     vowels 是归并后（foldChar 之后）的元音字母。
+     skeleton 把归并后的写法变成只留辅音的写法，词头和输入都这样变过再比：
+       元音之间的 y 去掉，ayimaγ 和 aimaγ 就算同一个词；
+       每个词开头的元音，不论是哪个、有几个，都记作一个 V；
+       其余元音全部去掉。如 aimaγ → Vmg，mongγol → mnggl。 */
+  var VOWELS = 'aeiou';
+  function skeleton(s) {
+    return s.replace(/([aeiou])y(?=[aeiou])/g, '$1').replace(/(^| )[aeiou]+/g, '$1V').replace(/[aeiou]/g, '');
+  }
+
+  root.MN = { toScript: toMongolian, display: academic, foldChar: foldChar, normInput: normInput, vowels: VOWELS, skeleton: skeleton };
   if (typeof module !== 'undefined') module.exports = { toMongolian: toMongolian, academic: academic };
 })(typeof window !== 'undefined' ? window : globalThis);
