@@ -80,10 +80,12 @@
        每个词开头的元音，不论是哪个、有几个，都记作一个 V；
        其余元音全部去掉。如 aimaγ → Vmg，mongγol → mnggl。 */
   var VOWELS = 'aeiou';
+  // 去掉元音之间的 y。输入带元音却查不到、改按辅音查时，排序也先这样处理（见 core.js 的 consonantFallback）
+  function noY(s) { return s.replace(/([aeiou])y(?=[aeiou])/g, '$1'); }
   function skeleton(s) {
-    return s.replace(/([aeiou])y(?=[aeiou])/g, '$1').replace(/(^| )[aeiou]+/g, '$1V').replace(/[aeiou]/g, '');
+    return noY(s).replace(/(^| )[aeiou]+/g, '$1V').replace(/[aeiou]/g, '');
   }
 
-  root.MN = { toScript: toMongolian, display: academic, foldChar: foldChar, normInput: normInput, vowels: VOWELS, skeleton: skeleton };
+  root.MN = { toScript: toMongolian, display: academic, foldChar: foldChar, normInput: normInput, vowels: VOWELS, skeleton: skeleton, noY: noY };
   if (typeof module !== 'undefined') module.exports = { toMongolian: toMongolian, academic: academic };
 })(typeof window !== 'undefined' ? window : globalThis);
