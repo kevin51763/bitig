@@ -65,7 +65,8 @@
     }
     return prev[lb];
   }
-  /* 只输辅音的查询：读者分不清元音时，可以只打辅音，词首是元音的打一个元音占位（打哪个都行）。
+  /* 只输辅音的查询：读者分不清元音时，可以只打辅音。不打词首元音时，以元音开头的词排在后面一并列出；
+     打了一个元音占位的（打哪个都行），只找以元音开头的词。
      要用这个办法，这种文字的转写程序要提供 vowels（归并后的元音字母）和 skeleton（归并后的写法 → 只留辅音的写法），
      目前只有蒙古文有，见 js/dict/translit-mn.js。
      fq 是归并后的输入。除了每个词的开头，其余都是辅音，并且至少有两个辅音时，返回它只留辅音的写法；否则返回 null。
@@ -311,8 +312,9 @@
       var lang = C.inputs.filter(function (x) { return x.id === id; })[0].lang;
       return C.looseOf(e, id, alts).map(function (x) {
         var s = foldWith(lang, lang.display(x.r));
-        // k：只留辅音的写法，供只输辅音的查询用（见 consonantQuery）
-        return { s: s, k: lang.skeleton ? lang.skeleton(s) : '', r: x.r, d: x.d == null ? -1 : x.d };
+        // k：只留辅音的写法，供只输辅音的查询用（见 consonantQuery）；k0：再去掉词首元音的记号 V
+        var k = lang.skeleton ? lang.skeleton(s) : '';
+        return { s: s, k: k, k0: k.replace(/(^| )V/g, '$1'), r: x.r, d: x.d == null ? -1 : x.d };
       });
     }
     function looseState(id) { return LOOSE[id] || (LOOSE[id] = { list: new Array(E.length), done: 0 }); }
@@ -364,6 +366,7 @@
       var LL = looseList(inputId), wild = /[*?]/.test(q), re = null;
       // 只输辅音（见 consonantQuery）：cq 是输入只留辅音的写法，只在“综合”方式下用
       var cq = mode === 'smart' ? consonantQuery(lang, fq) : null, cre = null;
+      var cq0 = cq && cq.indexOf('V') < 0;   // 输入里没打词首元音
       /* 通配符两侧的文字分别归并（只输辅音时再只留辅音），再拼成正则。
          要先按通配符切开再 normInput：蒙古文的 normInput 会把 * 当作栗林均写法里的记号删掉 */
       var wildRe = function (conv) {
@@ -397,7 +400,12 @@
           }
           /* 辅音相同的词排在完全相同、词首相同之后，词中包含之前：只打辅音时，词中包含这几个字母的词
              往往成百上千（如 lk、ng），排在前面会把要找的词埋掉 */
-          if (cq && s >= CONS && (wild ? cre.test(it.k) : it.k === cq)) s = CONS + lk.length;
+          if (cq && s >= CONS) {
+            if (wild ? cre.test(it.k) : it.k === cq) s = CONS + lk.length;
+            /* 输入没打词首元音的，以元音开头的词也算，排在以辅音开头的词后面。
+               如 rcd 能查到 uračud；要只看以元音开头的词，就打一个元音占位：urcd */
+            else if (cq0 && (wild ? cre.test(it.k0) : it.k0 === cq)) s = CONS + 2000 + lk.length;
+          }
           // 只输辅音时不再找拼写相近的词：拿辅音去和整个词比编辑距离，没有意义
           if (s === Infinity && !wild && !cq && (mode === 'smart' || mode === 'fuzzy') && maxD > 0) {
             var dd = lev(fq, lk, maxD);
@@ -710,7 +718,7 @@
         var lang = input().lang, consTip = !defMode && lang.skeleton && modeEl.value === 'smart' &&
           !consonantQuery(lang, foldWith(lang, lang.normInput ? lang.normInput(q) : q));
         listEl.innerHTML = '<div class="dx-note"><h2>没有找到“' + esc(q) + '”</h2><p>' +
-          (consTip ? '拿不准元音的，可以只输入辅音：元音都不打，词首是元音的打一个元音占位，打哪个都行。例如 aimaγ 打 amγ，mongγol 打 mngγl。</p><p>' : '') +
+          (consTip ? '拿不准元音的，可以只输入辅音，元音都不打。例如 uračud 打 rcd，mongγol 打 mngγl。</p><p>' : '') +
           (defMode ? '换个说法，或减少关键词。' :
             '可以改用“近似拼写”，或用 * 代替不确定的部分，例如 ' + esc(q.slice(0, 3)) + '*。也请检查输入方式、所选词典与转写规则。') + '</p></div>';
         return;
