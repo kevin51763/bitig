@@ -85,8 +85,9 @@
     return n >= 2 ? lang.skeleton(fq) : null;
   }
   /* 编辑距离，但元音的差别只算半个：元音换成元音、多一个或少一个元音，各算 0.5；其余各算 1。
-     按辅音查到的词用它排序：元音打错的词排在辅音打错的词前面。vowels 是归并后的元音字母 */
-  function vowelLev(a, b, vowels) {
+     按辅音查到的词用它排序：元音打错的词排在辅音打错的词前面。vowels 是归并后的元音字母；
+     near(x, y) 可不给，给了的话，它认可的两个辅音互换也只算 0.5（模糊查询里的 t、d） */
+  function vowelLev(a, b, vowels, near) {
     var isV = function (c) { return vowels.indexOf(c) >= 0; };
     var cost = function (c) { return isV(c) ? 0.5 : 1; };
     var prev = [0], cur, i, j;
@@ -95,7 +96,7 @@
       cur = [prev[0] + cost(a[i - 1])];
       for (j = 1; j <= b.length; j++) {
         var x = a[i - 1], y = b[j - 1];
-        var sub = x === y ? 0 : isV(x) && isV(y) ? 0.5 : 1;
+        var sub = x === y ? 0 : (isV(x) && isV(y)) || (near && near(x, y)) ? 0.5 : 1;
         cur[j] = Math.min(prev[j - 1] + sub, prev[j] + cost(x), cur[j - 1] + cost(y));
       }
       prev = cur;
@@ -330,9 +331,9 @@
       var lang = C.inputs.filter(function (x) { return x.id === id; })[0].lang;
       return C.looseOf(e, id, alts).map(function (x) {
         var s = foldWith(lang, lang.display(x.r));
-        // k：只留辅音的写法，供只输辅音的查询用（见 consonantQuery）；k0：再去掉词首元音的记号 V
+        // k：只留辅音的写法，供只输辅音的查询用（见 consonantQuery）；k0：再去掉词首元音的记号 V；z：模糊查询用的写法
         var k = lang.skeleton ? lang.skeleton(s) : '';
-        return { s: s, k: k, k0: k.replace(/(^| )V/g, '$1'), r: x.r, d: x.d == null ? -1 : x.d };
+        return { s: s, k: k, k0: k.replace(/(^| )V/g, '$1'), z: lang.fuzzyKey ? lang.fuzzyKey(s) : '', r: x.r, d: x.d == null ? -1 : x.d };
       });
     }
     function looseState(id) { return LOOSE[id] || (LOOSE[id] = { list: new Array(E.length), done: 0 }); }
@@ -381,6 +382,7 @@
       var lang = input().lang, nq = lang.normInput ? lang.normInput(q) : q;
       var fq = foldWith(lang, nq), out = [], mask = maskOn();
       if (!fq) return out;
+      if (fuzzyActive()) return fuzzySearch(lang, fq, mask);
       var LL = looseList(inputId), wild = /[*?]/.test(q), re = null;
       // 只输辅音（见 consonantQuery）：cq 是输入只留辅音的写法，只在“综合”方式下用
       var cq = mode === 'smart' ? consonantQuery(lang, fq) : null, cre = null;
@@ -476,6 +478,28 @@
       }
       // 按辅音一个也没查到，就照旧只列拼写相近的词
       return found ? res : out;
+    }
+    /* 模糊查询：按下“模糊查询”按钮时，不管上面选的查询方式，只比模糊查询用的写法（见 translit-mn.js 的 fuzzyKey）。
+       结果按和输入差多少排（vowelLev），差得少的在前；一样多的，短词在前 */
+    var fuzzyOn = false;   // 按钮是否按下。不记在浏览器里，每次打开网站都是不按下
+    function fuzzyActive() { return fuzzyOn && !!input().lang.fuzzyKey; }
+    function fuzzySearch(lang, fq, mask) {
+      var zq = lang.fuzzyKey(fq), out = [], LL = looseList(inputId);
+      if (!zq.replace(/ /g, '')) return out;   // 输入里一个辅音也没有
+      var pre = lang.noY || function (s) { return s; }, pq = pre(fq);
+      for (var i = 0; i < E.length; i++) {
+        if (!on(E[i], mask)) continue;
+        var items = LL[i], best = Infinity;
+        for (var k = 0; k < items.length; k++) {
+          var it = items[k];
+          if ((it.d >= 0 && !enabled[it.d]) || it.z !== zq) continue;
+          var d = Math.min(vowelLev(pq, pre(it.s), lang.vowels, lang.nearPair), 20);
+          var s = Math.round(d * 2) * 1000 + Math.min(it.s.length, 999);
+          if (s < best) best = s;
+        }
+        if (best < Infinity) out.push({ i: i, score: best });
+      }
+      return sortOut(out);
     }
     function sortOut(out) { return out.sort(function (a, b) { return a.score - b.score || a.i - b.i; }); }
 
@@ -606,7 +630,7 @@
       var consOnly = lastHits.length && lastHits[0].c && !defMode;   // c 为 2：输入带元音，没有相符的词，改按辅音查到的
       statusEl.innerHTML = '<span>' + (defMode ? (C.defPrefix || '释义中含') + '“' + esc(lastQ) + '”的词头 ' : '') +
         '<b>' + lastHits.length.toLocaleString() + '</b> 条结果' +
-        (fuzzyOnly ? '，未见完全相符者，以下为拼写相近的词' : consOnly ? '，未见完全相符者，以下为辅音相同' + (lastHits[0].c === 2 ? '或拼写相近' : '') + '的词' : '') +
+        (!defMode && fuzzyActive() ? '，模糊查询：只比辅音，t、d 不分' : fuzzyOnly ? '，未见完全相符者，以下为拼写相近的词' : consOnly ? '，未见完全相符者，以下为辅音相同' + (lastHits[0].c === 2 ? '或拼写相近' : '') + '的词' : '') +
         ' <span class="dx-ms">（' + lastMs + ' 毫秒）</span></span>' +
         (n > 1 ? '<span class="dx-pg-mini"><button type="button" data-pg="' + (page - 1) + '" aria-label="上一页"' + (page === 0 ? ' disabled' : '') + '>‹</button>' +
           '<span>第 ' + (page + 1) + ' / ' + n + ' 页</span>' +
@@ -649,8 +673,8 @@
     function drawSpine() {
       var q = qEl.value.trim();
       var top = selected >= 0 ? E[selected] : (lastHits.length && q === lastQ ? E[lastHits[0].i] : null);
-      // 释义反查和只输辅音时，左栏不照输入写原文（写出来也不成词），改显示首条结果
-      var lang = input().lang, cons = q && modeEl.value === 'smart' && !!consonantQuery(lang, foldWith(lang, lang.normInput ? lang.normInput(q) : q));
+      // 释义反查、只输辅音和模糊查询时，左栏不照输入写原文（写出来也不成词），改显示首条结果
+      var lang = input().lang, cons = q && (fuzzyActive() || modeEl.value === 'smart' && !!consonantQuery(lang, foldWith(lang, lang.normInput ? lang.normInput(q) : q)));
       spineEl.innerHTML = C.spine(ctx({ q: q, top: top, selectedEntry: selected >= 0, def: q && (modeEl.value === 'def' || CJK.test(q) || cons) }));
     }
 
@@ -770,7 +794,7 @@
       drawSpine();
       if (!lastHits.length) {
         listEl.innerHTML = '<div class="dx-note"><h2>没有找到“' + esc(q) + '”</h2><p>' +
-          (defMode ? '换个说法，或减少关键词。' :
+          (defMode ? '换个说法，或减少关键词。' : fuzzyActive() ? '模糊查询只比辅音，请检查辅音是否打对。也可以再按一次“模糊查询”，回到平常的查法。' :
             '可以改用“近似拼写”，或用 * 代替不确定的部分，例如 ' + esc(q.slice(0, 3)) + '*。也请检查输入方式、所选词典与转写规则。') + '</p></div>';
         return;
       }
@@ -786,6 +810,14 @@
       root.querySelectorAll('[data-input]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-input') === id); });
       qEl.placeholder = input().placeholder;
       if (state !== 'none') idleLoose(id);
+      // “模糊查询”只有蒙古文输入有：换成满文输入时隐藏，并取消
+      var fz = q$('.dx-fz-btn');
+      if (fz) { fz.hidden = !input().lang.fuzzyKey; if (fz.hidden) setFuzzy(false); }
+    }
+    function setFuzzy(v) {
+      fuzzyOn = v;
+      var fz = q$('.dx-fz-btn');
+      if (fz) fz.setAttribute('aria-pressed', v);
     }
     function setQuery(v, inId) {
       setInput(inId);
@@ -899,6 +931,7 @@
       if (ev.target.closest('.dx-clear')) { qEl.value = ''; run(); qEl.focus(); return; }
       if (ev.target.closest('.dx-spine-btn')) { setSpine(!spineHidden()); return; }
       if (ev.target.closest('.dx-col-btn')) { setCol(!colHidden()); return; }
+      if (ev.target.closest('.dx-fz-btn')) { setFuzzy(!fuzzyOn); run(); qEl.focus(); return; }
       var pk = ev.target.closest('.dx-pick');
       if (pk) { setLegend(false); setPanel(panelEl.hidden); return; }   // 两个下拉框一次只开一个
       if (ev.target.closest('.dx-legend-btn')) { setPanel(false); setLegend(!q$('.dx-legend').classList.contains('open')); return; }
@@ -983,6 +1016,9 @@
       }
       html += '<span class="dx-tools">' +
         (C.noCol ? '' : '<button type="button" class="dx-col-btn" aria-pressed="' + !colHidden() + '" title="每个词条左边的原文，显示或隐藏">' + (COL_NAME[C.colLang] || '原文词条') + '</button>') +
+        // 模糊查询：有一种输入方式的转写程序提供 fuzzyKey（目前只有蒙古文）才有这个按钮
+        (C.inputs.some(function (x) { return x.lang.fuzzyKey; }) ? '<button type="button" class="dx-fz-btn" aria-pressed="' + fuzzyOn + '"' +
+          (input().lang.fuzzyKey ? '' : ' hidden') + ' title="只比辅音，元音一概不计，t 和 d 不分">模糊查询</button>' : '') +
         '<button type="button" class="dx-spine-btn" aria-pressed="' + spineHidden() + '">' + (spineHidden() ? '显示原文' : '收起原文') + '</button>' +
         '<button type="button" class="dx-legend-btn" aria-expanded="false">转写规则</button></span>';
       var f = q$('.dx-filters');

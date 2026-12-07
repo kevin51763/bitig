@@ -86,6 +86,14 @@
     return noY(s).replace(/(^| )[aeiou]+/g, '$1V').replace(/[aeiou]/g, '');
   }
 
-  root.MN = { toScript: toMongolian, display: academic, foldChar: foldChar, normInput: normInput, vowels: VOWELS, skeleton: skeleton, noY: noY };
+  /* 模糊查询（词典顶栏的“模糊查询”按钮）：只比辅音，元音一概不计，词首元音可有可无，t 和 d 不分。
+     fuzzyKey 把归并后的写法变成模糊查询用的写法，词头和输入都这样变过再比。如 uračud、orocut、rcud → rcd。
+     nearPair：排序时哪两个辅音的差别只算半个（元音之间的差别本来就只算半个）。
+     以后发现别的辅音也常弄混，照 t、d 的样子在这两处加上即可 */
+  function fuzzyKey(s) { return skeleton(s).replace(/V/g, '').replace(/t/g, 'd'); }
+  function nearPair(x, y) { return (x === 't' && y === 'd') || (x === 'd' && y === 't'); }
+
+  root.MN = { toScript: toMongolian, display: academic, foldChar: foldChar, normInput: normInput, vowels: VOWELS, skeleton: skeleton, noY: noY,
+    fuzzyKey: fuzzyKey, nearPair: nearPair };
   if (typeof module !== 'undefined') module.exports = { toMongolian: toMongolian, academic: academic };
 })(typeof window !== 'undefined' ? window : globalThis);
