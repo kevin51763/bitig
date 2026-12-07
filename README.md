@@ -175,7 +175,7 @@ js/dict/core.js           查询程序，各部共用
 js/dict/def-match.js      释义反查的匹配规则，浏览器和服务器共用
 js/dict/card-image.js     把词卡画成图片，供读者保存
 js/dict/translit-mnc.js   满文转写与穆麟德夫式转写
-js/dict/translit-mn.js    蒙古文转写与学术转写
+js/dict/translit-mn.js    蒙古文转写与学术转写；只输辅音查询时怎样去掉元音，也写在这里
 js/pages/dict.js          栏目本身：切换词典、预读词库
 css/dict.css              版式
 dict/data/                词库（由 CSV 生成，不要手改）
