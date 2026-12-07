@@ -73,7 +73,7 @@
   }
 
   /* 只输辅音的查询（查询程序在 js/dict/core.js）：读者分不清元音时，可以只打辅音，
-     词首是元音的，打一个元音占位，打哪个都行。如 aimaγ 打 amγ，mongγol 打 mngγl。
+     如 uračud 打 rcd，mongγol 打 mngγl。只要以元音开头的词，就打一个元音占位，打哪个都行，如 aimaγ 打 amγ。
      vowels 是归并后（foldChar 之后）的元音字母。
      skeleton 把归并后的写法变成只留辅音的写法，词头和输入都这样变过再比：
        元音之间的 y 去掉，ayimaγ 和 aimaγ 就算同一个词；
