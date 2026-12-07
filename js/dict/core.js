@@ -84,6 +84,24 @@
     }
     return n >= 2 ? lang.skeleton(fq) : null;
   }
+  /* 编辑距离，但元音的差别只算半个：元音换成元音、多一个或少一个元音，各算 0.5；其余各算 1。
+     按辅音查到的词用它排序：元音打错的词排在辅音打错的词前面。vowels 是归并后的元音字母 */
+  function vowelLev(a, b, vowels) {
+    var isV = function (c) { return vowels.indexOf(c) >= 0; };
+    var cost = function (c) { return isV(c) ? 0.5 : 1; };
+    var prev = [0], cur, i, j;
+    for (j = 1; j <= b.length; j++) prev[j] = prev[j - 1] + cost(b[j - 1]);
+    for (i = 1; i <= a.length; i++) {
+      cur = [prev[0] + cost(a[i - 1])];
+      for (j = 1; j <= b.length; j++) {
+        var x = a[i - 1], y = b[j - 1];
+        var sub = x === y ? 0 : isV(x) && isV(y) ? 0.5 : 1;
+        cur[j] = Math.min(prev[j - 1] + sub, prev[j] + cost(x), cur[j - 1] + cost(y));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
   async function fetchText(url) {
     var res = await fetch(url);
     if (!res.ok) throw new Error('词库文件读取失败（' + res.status + '）');
@@ -420,7 +438,44 @@
         // c：这一条是按辅音查到的（状态行据此说明）
         if (best < Infinity) out.push(cq && best >= CONS && best < CONS + 5000 ? { i: i, score: best, c: true } : { i: i, score: best });
       }
+      if (mode === 'smart' && !cq && !wild) out = consonantFallback(lang, fq, out, LL, mask);
       return sortOut(out);
+    }
+    /* 输入带元音，却没有相符的词（完全相同、词首相同、词中包含都没有）时，去掉元音按辅音再查一遍，
+       照顾元音打错的情况：如 orocud、rucd 都能查到 uračud。辅音仍要打对，t 和 d 也不相通。
+       查到的词和拼写相近的词合在一起，按和输入差多少排（vowelLev，元音的差别只算半个），差得少的在前；
+       差得一样多的，辅音相同的词在前，再短词在前。
+       out 是原来的结果（这时只有拼写相近的词），返回新的结果 */
+    function consonantFallback(lang, fq, out, LL, mask) {
+      if (!lang.skeleton || out.some(function (h) { return h.score < 50000; })) return out;
+      var sq = lang.skeleton(fq), sq0 = sq.indexOf('V') < 0;   // sq0：输入没打词首元音
+      if (sq.replace(/[V ]/g, '').length < 2) return out;      // 和只输辅音一样，至少要有两个辅音
+      // 分数都落在 CONS 到 CONS + 5000 之间（状态行靠这个区间认出按辅音查到的词）
+      // 比差多少之前，先照转写程序的规定统一写法（蒙古文：去掉元音之间的 y，ayimaγ 和 aimaγ 算一样）
+      var pre = lang.noY || function (s) { return s; }, pq = pre(fq);
+      var score = function (it, same) {
+        var d = Math.min(Math.round(vowelLev(pq, pre(it.s), lang.vowels) * 2), 10);
+        return CONS + d * 400 + (same ? 0 : 200) + Math.min(it.s.length, 199);
+      };
+      var hit = Object.create(null), found = false;
+      out.forEach(function (h) { hit[h.i] = 1; });   // 拼写相近的词
+      var res = [];
+      for (var i = 0; i < E.length; i++) {
+        if (!on(E[i], mask)) continue;
+        var items = LL[i], best = Infinity;
+        for (var k = 0; k < items.length; k++) {
+          var it = items[k];
+          if (it.d >= 0 && !enabled[it.d]) continue;
+          var same = it.k === sq || (sq0 && it.k0 === sq);
+          if (same) found = true;
+          else if (!hit[i]) continue;
+          var s = score(it, same);
+          if (s < best) best = s;
+        }
+        if (best < Infinity) res.push({ i: i, score: best, c: 2 });
+      }
+      // 按辅音一个也没查到，就照旧只列拼写相近的词
+      return found ? res : out;
     }
     function sortOut(out) { return out.sort(function (a, b) { return a.score - b.score || a.i - b.i; }); }
 
@@ -548,10 +603,10 @@
     }
     function drawStatus() {
       var n = pages(), fuzzyOnly = lastHits.length && lastHits[0].score >= 50000 && !defMode;
-      var consOnly = lastHits.length && lastHits[0].c && !defMode;
+      var consOnly = lastHits.length && lastHits[0].c && !defMode;   // c 为 2：输入带元音，没有相符的词，改按辅音查到的
       statusEl.innerHTML = '<span>' + (defMode ? (C.defPrefix || '释义中含') + '“' + esc(lastQ) + '”的词头 ' : '') +
         '<b>' + lastHits.length.toLocaleString() + '</b> 条结果' +
-        (fuzzyOnly ? '，未见完全相符者，以下为拼写相近的词' : consOnly ? '，未见完全相符者，以下为辅音相同的词' : '') +
+        (fuzzyOnly ? '，未见完全相符者，以下为拼写相近的词' : consOnly ? '，未见完全相符者，以下为辅音相同' + (lastHits[0].c === 2 ? '或拼写相近' : '') + '的词' : '') +
         ' <span class="dx-ms">（' + lastMs + ' 毫秒）</span></span>' +
         (n > 1 ? '<span class="dx-pg-mini"><button type="button" data-pg="' + (page - 1) + '" aria-label="上一页"' + (page === 0 ? ' disabled' : '') + '>‹</button>' +
           '<span>第 ' + (page + 1) + ' / ' + n + ' 页</span>' +
@@ -714,11 +769,7 @@
       drawStatus();
       drawSpine();
       if (!lastHits.length) {
-        // 这种文字能只输辅音查询，读者又输了元音的，先提示这个办法
-        var lang = input().lang, consTip = !defMode && lang.skeleton && modeEl.value === 'smart' &&
-          !consonantQuery(lang, foldWith(lang, lang.normInput ? lang.normInput(q) : q));
         listEl.innerHTML = '<div class="dx-note"><h2>没有找到“' + esc(q) + '”</h2><p>' +
-          (consTip ? '拿不准元音的，可以只输入辅音，元音都不打。例如 uračud 打 rcd，mongγol 打 mngγl。</p><p>' : '') +
           (defMode ? '换个说法，或减少关键词。' :
             '可以改用“近似拼写”，或用 * 代替不确定的部分，例如 ' + esc(q.slice(0, 3)) + '*。也请检查输入方式、所选词典与转写规则。') + '</p></div>';
         return;
