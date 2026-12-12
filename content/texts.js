@@ -26,7 +26,7 @@ SIYI.texts = [
   {
     id: 'earlyqing-4-4',
     title: '班第等题成衮扎布病故请准其长子承袭本',
-    subtitle: '乾隆十二年理藩院题本，满蒙转写对照与逐词释义',
+    subtitle: '《清朝前期理藩院满蒙文题本》卷四·4',
     langs: ['mnc', 'mn'],
     file: 'content/texts/earlyqing-4-4.html',
     added: '2026-11-13',
@@ -35,7 +35,7 @@ SIYI.texts = [
   {
     id: 'earlyqing-4-5',
     title: '班第等题诺依罗布扎木素病故请准其长子承袭本',
-    subtitle: '乾隆十二年理藩院题本，满蒙转写对照与逐词释义',
+    subtitle: '《清朝前期理藩院满蒙文题本》卷四·5',
     langs: ['mnc', 'mn'],
     file: 'content/texts/earlyqing-4-5.html',
     added: '2026-12-11',
