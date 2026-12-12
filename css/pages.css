@@ -12,6 +12,9 @@
 .tlist a:hover { background: var(--sheet); }
 .tlist .t { font-family: var(--f-zh); font-size: 1.05rem; font-weight: 600; }
 .tlist .s { font-size: .85rem; color: var(--ink-soft); flex: 1 1 12rem; min-width: 0; }
+/* 文章页顶上的“← 全部文章”按钮：样式是通用的 .btn（css/base.css），这里只让它和下面的文章框对齐 */
+.backbtn { align-self: flex-start; color: var(--ink-soft); }
+.backbtn:hover { color: var(--lapis); }
 iframe.tframe { display: block; width: 100%; height: 80vh; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); }
 
 /* ---------- 资料 ---------- */

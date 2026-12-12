@@ -99,7 +99,7 @@
   function renderReader(id) {
     const v = $('v-text');
     const d = SIYI.texts.find(t => t.id === id);
-    if (!d) { shown = null; v.innerHTML = `<a class="backlink" href="${esc(SIYI.href('texts'))}">← 全部文章</a><div class="empty-box">找不到这篇文章。</div>`; return; }
+    if (!d) { shown = null; v.innerHTML = `<a class="btn backbtn" href="${esc(SIYI.href('texts'))}">← 全部文章</a><div class="empty-box">找不到这篇文章。</div>`; return; }
     session.set('texts-last', 'text-' + id);
     document.title = d.title + ' · ' + SIYI.config.site.title;
     const pos = (session.get('texts-pos') || {})[id];
@@ -110,7 +110,7 @@
       return;
     }
     // 标题、副标题已写在文章 HTML 里，这里不再显示；只留一个看不见的 h1，给搜索引擎和读屏软件用
-    v.innerHTML = `<a class="backlink" href="${esc(SIYI.href('texts'))}">← 全部文章</a>
+    v.innerHTML = `<a class="btn backbtn" href="${esc(SIYI.href('texts'))}">← 全部文章</a>
       <h1 class="sr-only">${esc(d.title || '文章')}</h1>
       <div id="reader-frame"></div>`;
     const f = document.createElement('iframe');
