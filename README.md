@@ -125,6 +125,22 @@ python3 -m http.server 8000
 
 这样文章和网站用同一套字体，在国内打开也不会卡住。《愚公移山》已经照这样改过。
 
+文章放好后，在它的 `<head>` 里再加一行，把 `daxue` 换成这篇的 `id`：
+
+```html
+<link rel="canonical" href="https://bitig.ink/texts/daxue">
+```
+
+文章文件也有自己的网址（`bitig.ink/content/texts/daxue.html`），搜索引擎可能单独收录它，读者从搜索结果点进来，就看不到网站的页头和目录。加了这一行，搜索引擎会把收录记在正式网址上。
+
+**文章自带左侧目录时**：网站默认把文章框拉到和全文一样高，这时文章里用 sticky 固定的目录停不住，滚动时会抖。这类文章在 `<head>` 里加一行：
+
+```html
+<meta name="bitig-frame" content="scroll">
+```
+
+框就只有一屏高，文章在框里自己滚动，目录照常停在左边。《班第等题诺依罗布扎木素病故请准其长子承袭本》（`earlyqing-4-5`）就是这样。没有目录的普通文章不用加。
+
 ### 加一份资料
 
 1. 文件放进 `content/materials/`，文件名用英文或拼音。
