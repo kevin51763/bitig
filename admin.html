@@ -7,7 +7,8 @@
      要输入密码（服务器上 /var/www/bitig/data/admin-password.txt 里的那一串）才看得到留言。
      不输密码也能看到上次查看之后新来了几条（接口 /api/messages/new），这些留言在列表里标着“新”。
      这个页面本身谁都能打开，里面没有任何秘密；留言由服务器的接口 /api/messages 提供（server/messages.js）。
-     安装和用法见 README 的“留言”。没有服务器的地方（GitHub Pages 上的副本）用不了。 -->
+     安装和用法见 README 的“留言”。没有服务器的地方（GitHub Pages 上的副本）用不了。
+     页面最下面有资料库的入口：资料库不在页头导航里，只从这里进。 -->
 <meta name="robots" content="noindex">
 <title>留言管理 · bitig</title>
 <link rel="icon" href="favicon.ico" sizes="48x48">
@@ -28,6 +29,7 @@
   .msg .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
   .msg .contact { font-size: .88rem; }
   .msg .ops { display: flex; gap: .5rem; margin-top: .5rem; }
+  .side-door { margin-top: 2.5rem; padding-top: .8rem; border-top: 1px solid var(--rule); }
 </style>
 </head>
 <body>
@@ -52,6 +54,9 @@
   </div>
   <div id="list"></div>
 </div>
+
+<!-- 资料库的入口：不用密码，内部的人知道在这里。./#materials 在 bitig.ink 上会换成 /materials -->
+<p class="small side-door"><a href="./#materials">资料库 →</a></p>
 
 <script>
 (function () {

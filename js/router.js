@@ -19,7 +19,8 @@
   $('brand-seal').parentNode.hidden = !site.seal;
   const links = list => list.map(([h, t]) => `<a href="${esc(SIYI.href(h))}" data-nav="${esc(h)}">${esc(t)}</a>`).join('');
   $('nav').innerHTML = links(shown.map(l => ['tool-' + l.id, l.short || l.name]));
-  $('nav-right').innerHTML = links([['dict', '词典'], ['texts', '文章'], ['materials', '资料库']]);
+  // 资料库不放在页头：入口在留言管理页（admin.html）里，只告诉内部的人。网址照旧是 /materials（#materials）
+  $('nav-right').innerHTML = links([['dict', '词典'], ['texts', '文章']]);
   $('foot-name').textContent = site.title;
   // 管理页的暗门：两秒内连点页脚的网站名 5 下，转到 admin.html（查看留言，要密码）。页面上没有任何提示
   let taps = 0, tapTimer = 0;

@@ -220,7 +220,8 @@ module.exports = function (app, dataDir, siteDir) {
   app.get('/sitemap.xml', (req, res, next) => {
     refresh(false);
     if (!S.html || !S.origin) return next();
-    const names = ['home', 'texts', 'materials', 'sayings']
+    // 资料库不列进来：它的入口只在留言管理页里，不必让搜索引擎找过去
+    const names = ['home', 'texts', 'sayings']
       .concat(S.texts.map(t => 'text-' + t.id))
       .concat(S.dicts.map(d => 'dict-' + d.id))
       .concat(S.langs.filter(l => l.editor && !l.hidden && !l.wip).map(l => 'tool-' + l.id));
