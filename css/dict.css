@@ -342,6 +342,8 @@ a.dx-tabsrc:hover { border-color: var(--seal); }
 /* 词头后面的“分享”二字，点一下打开这个词条的词卡（js/dict/core.js 的 permalink） */
 .dx-permalink { margin-left: .6em; font-family: var(--f-ui); font-size: 12px; font-weight: 400; color: var(--ink-soft); text-decoration: none; white-space: nowrap; opacity: .7; }
 .dx-permalink:hover { color: var(--lapis); opacity: 1; }
+/* 查满文动词变化形时，原形词条上的小标记“kadalara 的原形”（js/dict/core.js 的 renderEntries） */
+.dx-lem { font-family: var(--f-ui); font-size: 12px; color: var(--seal); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; line-height: 1.6; white-space: nowrap; opacity: .85; }
 
 /* ---------- 词卡：按词条的固定网址打开时，只显示这一个词条 ----------
    js/dict/core.js 的 drawCard 画；服务器写进网页的那一份（server/pages.js）用的是同样的样子。

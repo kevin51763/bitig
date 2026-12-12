@@ -14,9 +14,9 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var CJK = /[぀-ヿ㐀-鿿豈-﫿]/;
   var PAGE = 50;   // 每页条数
-  /* 查询结果按分数排，小的在前：完全相同 0–1 万多，词首相同 2 万多，按辅音查到的 2.5 万多，
+  /* 查询结果按分数排，小的在前：完全相同 0–1 万多，满文动词的原形 1.5 万多，词首相同 2 万多，按辅音查到的 2.5 万多，
      词中包含 3 万、4 万多，拼写相近 5 万以上（数字后几位是词头长短，短的在前） */
-  var CONS = 25000;
+  var CONS = 25000, LEM = 15000;
   // 服务器的接口通不通。有一次不通（没有服务器、断网），这次打开网站就不再试，各部词典都走老办法
   var apiDown = !/^https?:$/.test(location.protocol);
   var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 8; } }); }, 1); };
@@ -401,6 +401,16 @@
         if (cq) cre = wildRe(lang.skeleton);
       }
       var maxD = fq.length <= 2 ? 0 : fq.length <= 4 ? 1 : 2;
+      /* 满文动词变化形的原形（规则在 js/dict/lemma-mnc.js）：只在“综合”方式下、输入一个词时找。
+         lemAt：可能的原形 → { t: 哪一样（0 去掉词尾推出，1 当作命令式，2 去掉派生词尾），r: 先后 }；
+         lemFound：词库里查到的原形，查完后由 addLemmas 排进结果 */
+      var lem = mode === 'smart' && !wild && !cq && lang.lemmas ? lang.lemmas(fq) : null, lemAt = null, lemFound = [];
+      if (lem) {
+        lemAt = Object.create(null);
+        [lem.first, lem.imper, lem.derived].forEach(function (list, t) {
+          list.forEach(function (w) { if (!(w in lemAt)) lemAt[w] = { t: t, r: Object.keys(lemAt).length }; });
+        });
+      }
       for (var i = 0; i < E.length; i++) {
         if (!on(E[i], mask)) continue;
         var items = LL[i], best = Infinity;
@@ -436,12 +446,32 @@
             if (dd <= maxD) s = (5 + dd) * 10000 + lk.length;
           }
           if (s < best) best = s;
+          if (lemAt && lk in lemAt) lemFound.push({ i: i, t: lemAt[lk].t, r: lemAt[lk].r, len: lk.length });
         }
         // c：这一条是按辅音查到的（状态行据此说明）
         if (best < Infinity) out.push(cq && best >= CONS && best < CONS + 5000 ? { i: i, score: best, c: true } : { i: i, score: best });
       }
+      if (lemFound.length) out = addLemmas(out, lemFound, lang.display(nq.trim()));
       if (mode === 'smart' && !cq && !wild) out = consonantFallback(lang, fq, out, LL, mask);
       return sortOut(out);
+    }
+    /* 把查到的原形排进结果：输入本身是词头的（完全相同），原形排在它后面，否则排在第一。
+       输入本身是词头时，不用“当作命令式”推出的原形（de 不该推出 dembi）；
+       去掉派生词尾的原形，只在前两样一个也没查到时才用。
+       lem 记下输入的写法，词条上据此标出“kadalara 的原形” */
+    function addLemmas(out, found, typed) {
+      var exact = out.some(function (h) { return h.score < 20000; });
+      if (exact) found = found.filter(function (f) { return f.t !== 1; });
+      var direct = found.filter(function (f) { return f.t < 2; });
+      if (direct.length) found = direct;
+      var at = {};
+      out.forEach(function (h, k) { at[h.i] = k; });
+      found.forEach(function (f) {
+        var h = { i: f.i, score: LEM + Math.min(f.r, 9) * 500 + Math.min(f.len, 499), lem: typed };
+        if (!(f.i in at)) { at[f.i] = out.length; out.push(h); }
+        else if (out[at[f.i]].score > h.score) out[at[f.i]] = h;
+      });
+      return out;
     }
     /* 输入带元音，却没有相符的词（完全相同、词首相同、词中包含都没有）时，去掉元音按辅音再查一遍，
        照顾元音打错的情况：如 orocud、rucd 都能查到 uračud。辅音仍要打对，t 和 d 也不相通。
@@ -594,10 +624,12 @@
     function renderEntries(from, to) {
       var html = '';
       for (var r = from; r < to; r++) {
-        var e = E[lastHits[r].i], c = ctx({ e: e });
+        var h = lastHits[r], e = E[h.i], c = ctx({ e: e });
         html += '<article class="dx-entry' + (C.noCol ? ' nocol' : '') + (e.i === selected ? ' sel' : '') + '" data-i="' + e.i + '">' +
           (C.noCol ? '' : '<div class="dx-col" lang="' + C.colLang + '">' + esc(C.col(e)) + '</div>') + '<div class="dx-body">' +
-          '<div class="dx-headline">' + C.head(e, c) + permalink(e) + '</div>' +
+          '<div class="dx-headline">' + C.head(e, c) +
+          // 按变化形查到的原形，标明是哪个词的原形（见 search 里的 addLemmas）
+          (h.lem ? '<span class="dx-lem">' + esc(h.lem) + ' 的原形</span>' : '') + permalink(e) + '</div>' +
           sensesHtml(e, c, false) +
           '</div></article>';
       }
