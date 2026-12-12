@@ -29,7 +29,8 @@
   .msg .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
   .msg .contact { font-size: .88rem; }
   .msg .ops { display: flex; gap: .5rem; margin-top: .5rem; }
-  .side-door { margin-top: 2.5rem; padding-top: .8rem; border-top: 1px solid var(--rule); }
+  .side-door { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+  .side-door .btn { font-size: 1.1rem; padding: .7rem 2rem; }   /* 资料库按钮放大一号 */
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@
 </div>
 
 <!-- 资料库的入口：不用密码，内部的人知道在这里。./#materials 在 bitig.ink 上会换成 /materials -->
-<p class="small side-door"><a href="./#materials">资料库 →</a></p>
+<p class="side-door"><a class="btn primary" href="./#materials">资料库</a></p>
 
 <script>
 (function () {
