@@ -120,7 +120,9 @@ html:lang(en) .dx-empty { writing-mode: horizontal-tb; letter-spacing: .04em; li
 
 .dx-entry { display: grid; grid-template-columns: 52px 1fr; column-gap: 18px; padding: 20px 0 18px 12px; margin-left: -15px; border-bottom: 1px solid var(--rule); border-left: 3px solid transparent; }
 .dx-entry.sel { border-left-color: var(--seal); }
-.dx-col { font-family: var(--f-mong); writing-mode: vertical-lr; font-size: 26px; line-height: 1.3; color: var(--lapis); max-height: 230px; justify-self: center; overflow: hidden; }
+/* 词条左边的原文一列。overflow: hidden 是为了截掉超过 max-height 的长词组；
+   左右留一点 padding：满文 d、t 等字母的圈伸出行外，不留就会被截掉一块 */
+.dx-col { font-family: var(--f-mong); writing-mode: vertical-lr; font-size: 26px; line-height: 1.3; color: var(--lapis); max-height: 230px; justify-self: center; overflow: hidden; padding: 0 .2em; }
 .dx-body { min-width: 0; }
 .dx-headline { display: flex; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 6px; }
 .dx-headline .dx-tl { font-size: 24px; line-height: 1.25; letter-spacing: .01em; color: var(--ink); cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
