@@ -111,15 +111,20 @@
       if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     revealNav();
+    window.scrollTo(0, 0);   // 先回顶部再显示栏目；单篇文章会在 open 里再滚到上次读到的地方（js/pages/texts.js）
     open();
     oneH1(view);
+    // 页头的“文章”：在别的栏目时，指向上次在文章栏目看的地方（某篇文章，或目录）；正在文章栏目里时，指向目录
+    const textsLink = document.querySelector('a[data-nav="texts"]');
+    if (textsLink) textsLink.setAttribute('href', SIYI.href(view === 'v-text' || view === 'v-texts' ? 'texts' : SIYI.pages.texts.lastPlace()));
     // 浏览器标签上的标题：栏目名 · 网站名。首页的在上面写好了；单篇文章的标题由 js/pages/texts.js 自己写
     if (view !== 'v-home' && view !== 'v-text') {
       const t = $(view).querySelector('h1');
       if (t && t.textContent) document.title = t.textContent + ' · ' + site.title;
     }
-    window.scrollTo(0, 0);
   }
+  // 后退、前进时不让浏览器自己恢复滚动位置：各栏目的滚动位置由上面的 route 决定
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
 
   /* 检查语言配置：两栏编辑器要有对应的转换规则 */
   tools.forEach(l => {
