@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>班第等题诺依罗布扎木素病故请准其长子承袭本</title>
 <link rel="stylesheet" href="../../css/fonts.css">
+<link rel="canonical" href="https://bitig.ink/texts/earlyqing-4-5">
+<!-- 放进 bitig.ink 的文章框时，框只有一屏高，本页在框里自己滚动，左侧目录才能停住。见 js/pages/texts.js 的 fitFrame -->
+<meta name="bitig-frame" content="scroll">
 <style>
 
 /* 版式：每段先并列满蒙两文转写，底色稍深，构成一条“原文带”；其下为短语对照与逐词表。朱批一段用朱色标出。
@@ -235,15 +238,6 @@ dialog#lb::backdrop{background:rgba(10,14,16,.72)}
 .art.zh p{font-family:var(--f-zh);font-size:1rem;line-height:2}
 .sighead .lang{justify-self:start;align-self:center;display:inline-block;padding:0 .45em;border-radius:3px;font-size:.7rem;line-height:1.55;background:var(--case-bg);color:var(--case)}
 .sighead .lang.mo{background:var(--vfx-bg);color:var(--vfx)}
-
-/* 嵌在 bitig.ink 的文章框里时（框的高度等于全文高度），目录、按钮、放大图由脚本按读者实际看到的那一截定位 */
-html.framed .toc{position:relative;top:auto;height:auto;overflow:visible;align-self:stretch}
-html.framed .tocin{position:absolute;left:0;right:.25rem;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;scrollbar-width:thin}
-@media (max-width:900px){
-  html.framed .toc{position:absolute;inset:auto auto auto 0;align-self:auto;overflow-y:auto}
-  html.framed .tocin{position:static}
-  html.framed .tocbtn{position:absolute}
-}
 
 </style>
 </head>
@@ -626,30 +620,15 @@ html.framed .tocin{position:absolute;left:0;right:.25rem;overflow-y:auto;overscr
 <script>
 {
   /* 页面脚本：词的悬停对应、目录、原图开合、放大图。
-     这一页可以单独打开，也会被 bitig.ink 放进文章框（iframe）里显示。
-     在框里时框的高度等于全文高度，页面自己不滚动，滚动的是外面的网站；
-     这时目录、目录按钮和放大图要按读者实际看到的那一截来定位，见下面的 view()。 */
-  const root = document.documentElement;
-  let host = null;
-  try { if (window.frameElement && window.parent.document) host = window.parent; } catch (e) { host = null; }
-  if (host) root.classList.add('framed');
-
-  // 读者看到的那一截在本页里的位置：{top, height}。外面网站的页头是 sticky 的，要让开
-  const view = () => {
-    if (!host) return { top: 0, height: window.innerHeight };
-    const fr = window.frameElement.getBoundingClientRect();
-    let head = 0;
-    try { const h = host.document.querySelector('.site-head'); if (h) head = Math.max(0, h.getBoundingClientRect().bottom); } catch (e) {}
-    const top = Math.max(0, head - fr.top);
-    const bottom = Math.min(fr.height, host.innerHeight - fr.top);
-    return { top, height: Math.max(200, bottom - top) };
+     这一页可以单独打开，也会被 bitig.ink 放进文章框（iframe）里显示。框只有一屏高，本页在框里自己滚动，
+     所以两种情况下目录都靠 CSS 的 sticky 停住，脚本不用管它的位置。 */
+  // 在框里时，跳转只滚动本页，不带动外面的网站，也不往浏览器的“后退”里添记录
+  const framed = window.parent !== window;
+  const scrollToEl = (el, block) => {
+    const r = el.getBoundingClientRect();
+    const top = block === 'center' ? r.top - (window.innerHeight - r.height) / 2 : r.top - 8;
+    window.scrollTo({ top: window.scrollY + top });
   };
-  const scrollToEl = el => {
-    if (!host) { el.scrollIntoView({ block: 'start' }); return; }
-    const fr = window.frameElement.getBoundingClientRect();
-    host.scrollTo({ top: host.scrollY + fr.top + el.getBoundingClientRect().top - headH() - 8 });
-  };
-  const headH = () => { try { const h = host.document.querySelector('.site-head'); return h ? h.getBoundingClientRect().height : 0; } catch (e) { return 0; } };
 
   // 词的悬停对应
   const all = k => document.querySelectorAll('[data-k="' + k + '"]');
@@ -669,7 +648,8 @@ html.framed .tocin{position:absolute;left:0;right:.25rem;overflow-y:auto;overscr
       const k = el.getAttribute('data-k'), row = document.getElementById(k);
       if (!row) return;
       const box = row.closest('details'); if (box) box.open = true;
-      row.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      if (framed) scrollToEl(row, 'center');
+      else row.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
       on(k); setTimeout(() => off(k), 1600);
     };
     el.addEventListener('click', go);
@@ -677,8 +657,7 @@ html.framed .tocin{position:absolute;left:0;right:.25rem;overflow-y:auto;overscr
   });
 
   // 目录
-  const toc = document.getElementById('toc'), tocin = toc.querySelector('.tocin'), btn = document.querySelector('.tocbtn');
-  const narrow = () => window.matchMedia('(max-width:900px)').matches;
+  const toc = document.getElementById('toc'), btn = document.querySelector('.tocbtn');
   const setOpen = v => { toc.classList.toggle('open', v); btn.setAttribute('aria-expanded', v ? 'true' : 'false'); };
   btn.addEventListener('click', () => setOpen(!toc.classList.contains('open')));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
@@ -686,41 +665,26 @@ html.framed .tocin{position:absolute;left:0;right:.25rem;overflow-y:auto;overscr
   const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
   links.forEach((a, i) => a.addEventListener('click', e => {
     setOpen(false);
-    if (host) { e.preventDefault(); scrollToEl(secs[i]); }
+    if (framed) { e.preventDefault(); scrollToEl(secs[i]); }
   }));
 
-  // 按读者看到的位置摆目录，并标出当前段
+  // 标出当前读到的段，并让它在目录里露出来
   let last = -1;
   const place = () => {
-    const v = view();
-    if (host) {
-      root.style.setProperty('--vh', (host.innerHeight / 100) + 'px');
-      if (narrow()) {
-        tocin.style.top = ''; tocin.style.height = '';
-        toc.style.top = v.top + 'px'; toc.style.height = v.height + 'px';
-        btn.style.top = (v.top + 10) + 'px';
-      } else {
-        toc.style.top = ''; toc.style.height = '';
-        const max = toc.getBoundingClientRect().height - Math.min(v.height, tocin.scrollHeight);
-        tocin.style.top = Math.max(0, Math.min(v.top, max)) + 'px';
-        tocin.style.height = v.height + 'px';
-      }
-    }
     let cur = 0;
-    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= v.top + 120) cur = i; });
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= 120) cur = i; });
     if (cur !== last) {
       last = cur;
       links.forEach((a, i) => a.classList.toggle('on', i === cur));
-      const a = links[cur], r = a.getBoundingClientRect(), tr = tocin.getBoundingClientRect();
-      if (r.top < tr.top || r.bottom > tr.bottom) tocin.scrollTop += r.top - tr.top - tr.height / 3;
+      const a = links[cur], r = a.getBoundingClientRect(), tr = toc.getBoundingClientRect();
+      if (r.top < tr.top || r.bottom > tr.bottom) toc.scrollTop += r.top - tr.top - tr.height / 3;
     }
   };
   let ticking = false;
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; place(); }); } };
-  (host || window).addEventListener('scroll', onScroll, { passive: true });
-  (host || window).addEventListener('resize', onScroll);
+  window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
-  place(); setTimeout(place, 600);
+  place();
 
   // 原图：按钮点开，首次展开时才加载
   document.querySelectorAll('.obtn').forEach(b => b.addEventListener('click', () => {
@@ -746,8 +710,6 @@ html.framed .tocin{position:absolute;left:0;right:.25rem;overflow-y:auto;overscr
   document.querySelectorAll('.zoom').forEach(b => b.addEventListener('click', () => {
     group = b.dataset.group ? [...document.querySelectorAll('.zoom[data-group="' + b.dataset.group + '"]')] : [b];
     show(group.indexOf(b));
-    place();
-    if (host) { const v = view(); lb.style.margin = '0 auto'; lb.style.top = (v.top + 12) + 'px'; lb.style.bottom = 'auto'; }
     try { lb.showModal(); } catch (err) { lb.setAttribute('open', ''); }
   }));
   prev.addEventListener('click', () => { if (idx > 0) show(idx - 1); });

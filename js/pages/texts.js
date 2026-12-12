@@ -15,15 +15,29 @@
       : '<div class="empty-box">还没有文章。文章的登记方法见 content/texts.js 开头的说明。</div>';
   }
 
-  /* 正文放在框里显示；网站和文章同在一个网址下时，框的高度随正文自动调整 */
+  /* 正文放在框里显示；网站和文章同在一个网址下时，框的高度随正文自动调整。
+     文章 <head> 里写了 <meta name="bitig-frame" content="scroll"> 的，框只有一屏高，文章在框里自己滚动，
+     自带目录的长文用这种：目录靠 CSS 的 sticky 停在屏幕上，框撑满全文时 sticky 不起作用。 */
   function fitFrame(f) {
     let doc;
     try { doc = f.contentDocument; } catch (e) { return; }
     if (!doc || !doc.documentElement) return;
+    if (doc.querySelector('meta[name="bitig-frame"][content="scroll"]')) { fitScreen(f); return; }
     const set = () => { f.style.height = Math.min(Math.max(doc.documentElement.scrollHeight + 4, 300), 60000) + 'px'; };
     set();
     try { new ResizeObserver(set).observe(doc.documentElement); } catch (e) {}
     setTimeout(set, 800); setTimeout(set, 2500);
+  }
+
+  /* 框的下沿对齐屏幕底边：刚打开时整个框都在屏幕里，文章在框里滚动。离开这篇文章后不再调整 */
+  function fitScreen(f) {
+    const set = () => {
+      if (!f.isConnected) { window.removeEventListener('resize', set); return; }
+      const top = f.getBoundingClientRect().top + window.scrollY;
+      f.style.height = Math.max(window.innerHeight - top - 12, 360) + 'px';
+    };
+    set();
+    window.addEventListener('resize', set);
   }
 
   function renderReader(id) {
