@@ -56,20 +56,22 @@
 
 /* ---------- 首页 ---------- */
 /* 首页比别的栏目窄一些，栏目之间留白多一些，免得卡片拉得太宽、内容挤在一起 */
-.home { max-width: 68rem; gap: 2.6rem; padding-top: 3.2rem; }
+.home { max-width: 68rem; gap: 2.6rem; padding-top: 4.8rem; }
 .home section { display: flex; flex-direction: column; }
 /* 首页的栏目标题不加粗线，靠留白分开 */
 .home .sec-head { border-bottom: 0; padding-bottom: 0; }
 .home .sec-head h2 { font-family: var(--f-head); font-size: 1.2rem; font-weight: 600; }
 .home-wip a { color: inherit; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 34rem) minmax(9rem, 1fr); gap: 0 3rem; align-items: start; padding-bottom: .6rem; }
-/* 最上面：标题占满整行，宽屏上一行写完；下面左边是“试一试”的输入框，右边随输入写出的原文 */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 34rem) minmax(9rem, 1fr); gap: 0 3rem; align-items: start; padding-bottom: 2.6rem; }
+/* 标题上方的留白（.home 的 padding-top）和“试一试”下方到名句条的留白（这里的 padding-bottom 加上 .home 的 gap）大致相等，首页上半部才匀称 */
+/* 最上面：标题占满整行，宽屏上一行写完；下面左边是“试一试”的输入框（.hero-main），右边随输入写出的原文（.hero-script） */
 .hero-title, .hero .origin { grid-column: 1 / -1; }
+.hero-main { grid-row: 3; }
 .hero-title { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.2rem); line-height: 1.4; letter-spacing: .04em; }
 .hero-title span { display: inline-block; }   /* 每个小句是一段，窄屏上只在小句之间换行（home.js 分的段） */
 .hero .origin { margin: .5rem 0 0; font-size: .85rem; color: var(--ink-soft); font-family: var(--f-zh); }
-.hero-try { margin-top: 1.6rem; display: flex; flex-direction: column; gap: .7rem; align-items: flex-start; }
+.hero-try { margin-top: 2.2rem; display: flex; flex-direction: column; gap: .7rem; align-items: flex-start; }
 /* 选文字的几个按钮：各自分开，选中的那个填成蓝色 */
 .hero-langs { display: flex; flex-wrap: wrap; gap: .5rem; }
 .hero-row { display: flex; gap: .5rem; width: 100%; max-width: 32rem; }
@@ -80,27 +82,32 @@
 .hero-row .btn { font-size: .95rem; padding: .55rem 1.1rem; white-space: nowrap; }
 .hero-script { height: 13rem; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--lapis);
   font-size: 3.2rem; line-height: 1.6; text-align: center; overflow-wrap: anywhere;
-  /* 上下居中对齐左边输入框的中线：--try-mid 是输入框中线离这一块顶上的距离，由 js/pages/home.js 量出 */
-  margin-top: calc(var(--try-mid, 6.5rem) - 6.5rem); }
+  /* 放在右边一栏，上下居中对齐左边输入框的中线：--try-mid 是输入框中线离左边一栏顶上的距离，由 js/pages/home.js 量出。
+     这一块浮在上面，不撑高首页，长词可以伸到输入框上下的空白里 */
+  position: absolute; grid-column: 2; grid-row: 3; left: 0; right: 0; top: calc(var(--try-mid, 6.5rem) - 6.5rem); }
 .hero-script.v { writing-mode: vertical-lr; font-size: 3.4rem; line-height: 1.5; }
 .hero-script.eg { opacity: .55; }   /* 输入框空着时写的是例词，淡一些 */
-/* 例词像用输入法打字一样一笔一笔写出来：每添一笔，整个词轻轻一弹；正在写的时候，词旁有一条输入法那样的线，
-   写完这条线淡去，像是按了确认。线不占位置，所以词始终居中 */
+/* 例词像打字一样一笔一笔写出来：每添一笔，整个词轻轻一弹；词尾跟着一条打字时的光标，
+   横写时是一条竖线，竖写时是一条横线。正在写时光标不闪，写完了一闪一闪。光标不占位置，所以词始终居中 */
 .hero-word { position: relative; display: inline-block; }
 .hero-script.eg .hero-word { white-space: nowrap; }   /* 例词不折行；太长时 home.js 会把字缩小 */
 .hero-word.pop { animation: hero-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
-.hero-word::after { content: ''; position: absolute; background: currentColor; opacity: 0; transition: opacity .35s;
-  left: 0; right: 0; bottom: .1em; height: 2px; }                        /* 横写：线在字下面 */
-.hero-script.v .hero-word::after { top: 0; bottom: 0; left: -.12em; right: auto; width: 2px; height: auto; }   /* 竖写：线在字左边 */
-.hero-word.composing::after { opacity: .8; transition: none; }
+.hero-word::after { content: ''; position: absolute; background: currentColor;
+  left: calc(100% + .06em); top: calc(50% - .5em); width: 2px; height: 1em; }                  /* 横写：竖线在词的右边 */
+.hero-script.v .hero-word::after { left: calc(50% - .5em); top: calc(100% + .06em); width: 1em; height: 2px; }   /* 竖写：横线在词的下边 */
+.hero-script:not(.eg) .hero-word::after { display: none; }   /* 读者自己输入时，光标在输入框里，这里不显示 */
+.hero-word.blink::after { animation: hero-blink 1.06s steps(1) infinite; }
 @keyframes hero-pop { from { transform: scale(.97); } }
-@media (prefers-reduced-motion: reduce) { .hero-word { animation: none !important; } }
+@keyframes hero-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero-word, .hero-word::after { animation: none !important; } }
 @media (max-width: 640px) {
   .home { gap: 2rem; padding-top: 1.8rem; }
+  .hero { padding-bottom: .6rem; }
   .hero { grid-template-columns: 1fr; }
   .hero { gap: .8rem; }
-  .hero-try { margin-top: .4rem; }
-  .hero-script { height: 7rem; font-size: 2.1rem; justify-content: flex-start; margin-top: 0; }
+  .hero-try { margin-top: .8rem; }
+  .hero-main { grid-row: auto; }
+  .hero-script { position: static; grid-column: auto; grid-row: auto; height: 7rem; font-size: 2.1rem; justify-content: flex-start; }
   .hero-script.v { font-size: 2rem; align-items: flex-start; }
 }
 

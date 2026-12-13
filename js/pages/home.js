@@ -24,7 +24,7 @@
     const word = out.querySelector('.hero-word'), text = out.querySelector('.hero-text');
     const script = t => { try { return SIYI.converters[cur.id].toScript(t); } catch (e) { return ''; } };
 
-    /* 输入框空着时，右边像用输入法打字一样一笔一笔写出 TRY 里的词（写的时候词旁有一条线，写完线淡去），
+    /* 输入框空着时，右边像打字一样一笔一笔写出 TRY 里的词，词尾跟着一条光标，写完光标一闪一闪，
        停一会儿再擦掉，换下一个。
        读者一输入就停下，改写他输入的内容；清空后接着写。系统设置了“减少动态效果”的，只换词，不做动画 */
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,11 +43,11 @@
         const p = pieces(script(shown));
         // 词太长、右边这一块放不下时，把字缩小一些（竖写量高度，横写量宽度）
         text.textContent = p.join(''); word.style.fontSize = '';
-        const v = out.classList.contains('v'), room = (v ? out.clientHeight : out.clientWidth) * .9, len = v ? word.offsetHeight : word.offsetWidth;
+        const v = out.classList.contains('v'), room = (v ? out.clientHeight : out.clientWidth) * .85, len = v ? word.offsetHeight : word.offsetWidth;
         if (len > room) word.style.fontSize = (room / len).toFixed(3) + 'em';
         text.textContent = '';
         if (calm.matches) { text.textContent = p.join(''); await sleep(3500); continue; }
-        word.classList.add('composing');
+        word.classList.remove('blink');
         for (let n = 1; n <= p.length; n++) {
           if (me !== run) return;
           text.textContent = p.slice(0, n).join('');
@@ -55,15 +55,15 @@
           await sleep(170);
         }
         if (me !== run) return;
-        await sleep(250);
-        word.classList.remove('composing');   // 写完，线淡去
-        await sleep(2400);
+        word.classList.add('blink');   // 写完，光标开始闪
+        await sleep(2600);
         if (me !== run) return;
+        word.classList.remove('blink');
         for (let n = p.length - 1; n >= 0 && me === run; n--) { text.textContent = p.slice(0, n).join(''); await sleep(50); }
         await sleep(380);
       }
     }
-    function stop() { run++; playing = false; word.classList.remove('composing'); }
+    function stop() { run++; playing = false; word.classList.remove('blink'); }
 
     function draw() {
       const q = qEl.value.trim();
