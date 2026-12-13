@@ -111,10 +111,11 @@
   function build() {
     const site = SIYI.config.site, D = SIYI.dictionaries;
     // 标题按小句分成几段，换行只落在“——”“，”“。”这些地方，不把一个小句拆到两行。
+    // 开头的网站名（如 bitig.ink，到第一个空格或破折号为止的拉丁字母）换成无衬线字，见 css/layout.css 的 .hero-title .name。
     // 先换成当前界面语言（英文时整句换掉），再分段
     const lead = SIYI.t(site.lead || '');
     $('home-lead').innerHTML = (lead.match(/[^，。；：！？、]*?(?:——|[，。；：！？、]|$)/g) || []).filter(Boolean)
-      .map(s => `<span>${esc(s)}</span>`).join('');
+      .map((s, i) => `<span>${i ? esc(s) : esc(s).replace(/^[A-Za-z0-9.\-]+/, m => `<span class="name">${m}</span>`)}</span>`).join('');
     $('home-lead').hidden = !site.lead;
     $('home-origin').textContent = site.origin || '';
     $('home-origin').hidden = !site.origin;

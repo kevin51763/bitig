@@ -230,7 +230,7 @@ python3 dict/tools/build_tibetan.py /tmp/tibdict
 
 首页最上面是一行标题和“试一试”：选一种文字，输入转写，右边随即写出原文，按回车到那种文字的词典里查。
 
-- 标题是 `config/site.js` 的 `lead`，越短越好；留空就不显示。
+- 标题是 `config/site.js` 的 `lead`，越短越好；留空就不显示。标题开头的网站名（如 bitig.ink）用无衬线的 Instrument Sans，其余照旧用宋体。
 - 搜索结果和浏览器标签上，首页显示成“bitig — 一句说明”。这句说明是 `config/site.js` 的 `tagline`，写别人会搜的词。改它时，`index.html` 开头 `<title>` 和 `og:title` 里的同一句话也要跟着改。
 - “试一试”里有哪几种文字、各查哪部词典、输入框里提示哪个例词，在 `js/pages/home.js` 开头的 `TRY` 里。输入框空着时，右边像打字一样轮流写出几个词，这几个词也在 `TRY` 里，用转写来写，每种文字一组，可以增删。
 - 首页词典卡片上的名字是 `config/dictionaries.js` 里的 `name`。
@@ -611,5 +611,5 @@ for s in 16 32 48; do rsvg-convert -w $s logo.svg -o /tmp/ico-$s.png; done
 python3 -c "from PIL import Image; a=[Image.open(f'/tmp/ico-{s}.png') for s in (48,32,16)]; a[0].save('favicon.ico', sizes=[(48,48),(32,32),(16,16)], append_images=a[1:])"
 ```
 - 搜索引擎：`index.html` 开头有一行必应的站长验证（`msvalidate.01`），不能删。以后登记别的搜索引擎，把它给的那一行 `<meta …>` 加在旁边。
-- 字体来源：Noto 系列与 Gentium Book Plus 均为 SIL Open Font License 开源字体。
+- 字体来源：Noto 系列、Gentium Book Plus、Instrument Sans 均为 SIL Open Font License 开源字体。
 - 词典数据：满汉、蒙汉、蒙汉满、清文鉴来自栗林均词典，藏文来自 Christian Steinert 藏文词典。各词典版权属于原作者。

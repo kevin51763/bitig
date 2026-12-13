@@ -69,7 +69,8 @@
 .hero-title, .hero .origin { grid-column: 1 / -1; }
 .hero-main { grid-row: 3; }
 .hero-title { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.2rem); line-height: 1.4; letter-spacing: .04em; }
-.hero-title span { display: inline-block; }   /* 每个小句是一段，窄屏上只在小句之间换行（home.js 分的段） */
+.hero-title > span { display: inline-block; }   /* 每个小句是一段，窄屏上只在小句之间换行（home.js 分的段） */
+.hero-title .name { font-family: "Instrument Sans", var(--f-ui); font-weight: 600; letter-spacing: 0; }   /* 标题开头的网站名用无衬线字 */
 .hero .origin { margin: .5rem 0 0; font-size: .85rem; color: var(--ink-soft); font-family: var(--f-zh); }
 .hero-try { margin-top: 2.2rem; display: flex; flex-direction: column; gap: .7rem; align-items: flex-start; }
 /* 选文字的几个按钮：各自分开，选中的那个填成蓝色 */
