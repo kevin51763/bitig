@@ -64,8 +64,9 @@
 .home-wip a { color: inherit; }
 
 /* 最上面：左边标题和“试一试”的输入框，右边随输入写出的原文 */
-.hero { display: grid; grid-template-columns: minmax(0, 34rem) minmax(9rem, 1fr); gap: 1.5rem 3rem; align-items: center; padding-bottom: .6rem; }
-.hero-title { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1.7rem, 1.1rem + 2.2vw, 2.5rem); line-height: 1.3; letter-spacing: .04em; }
+.hero { display: grid; grid-template-columns: minmax(0, 34rem) minmax(9rem, 1fr); gap: 1.5rem 3rem; align-items: start; padding-bottom: .6rem; }
+.hero-title { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.2rem); line-height: 1.4; letter-spacing: .04em; }
+.hero-title span { display: inline-block; }   /* 每个小句是一段，不从中间折行（home.js 分的段） */
 .hero .origin { margin: .5rem 0 0; font-size: .85rem; color: var(--ink-soft); font-family: var(--f-zh); }
 .hero-try { margin-top: 1.6rem; display: flex; flex-direction: column; gap: .7rem; align-items: flex-start; }
 /* 选文字的几个按钮：各自分开，选中的那个填成蓝色 */
@@ -77,14 +78,31 @@
 .hero-row input:focus { outline: none; border-color: var(--lapis); }
 .hero-row .btn { font-size: .95rem; padding: .55rem 1.1rem; white-space: nowrap; }
 .hero-script { height: 13rem; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--lapis);
-  font-size: 3.2rem; line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
+  font-size: 3.2rem; line-height: 1.6; text-align: center; overflow-wrap: anywhere;
+  /* 上下居中对齐左边输入框的中线：--try-mid 是输入框中线离这一块顶上的距离，由 js/pages/home.js 量出 */
+  margin-top: max(0px, calc(var(--try-mid, 6.5rem) - 6.5rem)); }
 .hero-script.v { writing-mode: vertical-lr; font-size: 3.4rem; line-height: 1.5; }
 .hero-script.eg { opacity: .55; }   /* 输入框空着时写的是例词，淡一些 */
+/* 例词像打字一样一笔一笔写出来：每添一笔，整个词轻轻一弹；词尾跟着一个圆点，写完后圆点一缩一放。
+   圆点不占位置，所以词始终居中 */
+.hero-word { position: relative; display: inline-block; }
+.hero-script.eg .hero-word { white-space: nowrap; }   /* 例词不折行；太长时 home.js 会把字缩小 */
+.hero-word.pop { animation: hero-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+.hero-dot { position: absolute; width: .22em; height: .22em; border-radius: 50%; background: currentColor;
+  left: calc(100% + .25em); top: calc(50% - .11em); }
+.hero-script.v .hero-dot { left: calc(50% - .11em); top: calc(100% + .25em); }
+.hero-script:not(.eg) .hero-dot { display: none; }   /* 读者自己输入时不显示圆点 */
+.hero-dot.pop { animation: hero-dot-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+.hero-dot.rest { animation: hero-dot-rest 1.1s ease-in-out infinite; }
+@keyframes hero-pop { from { transform: scale(.97); } }
+@keyframes hero-dot-pop { from { transform: scale(.4); } }
+@keyframes hero-dot-rest { 50% { transform: scale(.65); } }
+@media (prefers-reduced-motion: reduce) { .hero-word, .hero-dot { animation: none !important; } }
 @media (max-width: 640px) {
   .home { gap: 2rem; padding-top: 1.8rem; }
   .hero { grid-template-columns: 1fr; }
   .hero { gap: .8rem; }
-  .hero-script { height: 7rem; font-size: 2.1rem; justify-content: flex-start; }
+  .hero-script { height: 7rem; font-size: 2.1rem; justify-content: flex-start; margin-top: 0; }
   .hero-script.v { font-size: 2rem; align-items: flex-start; }
 }
 

@@ -232,7 +232,7 @@ python3 dict/tools/build_tibetan.py /tmp/tibdict
 
 - 标题是 `config/site.js` 的 `lead`，越短越好；留空就不显示。
 - 搜索结果和浏览器标签上，首页显示成“bitig — 一句说明”。这句说明是 `config/site.js` 的 `tagline`，写别人会搜的词。改它时，`index.html` 开头 `<title>` 和 `og:title` 里的同一句话也要跟着改。
-- “试一试”里有哪几种文字、各查哪部词典、空着时写哪个例词，在 `js/pages/home.js` 开头的 `TRY` 里。
+- “试一试”里有哪几种文字、各查哪部词典、输入框里提示哪个例词，在 `js/pages/home.js` 开头的 `TRY` 里。输入框空着时，右边像打字一样轮流写出几个词，这几个词也在 `TRY` 里，用转写来写，每种文字一组，可以增删。
 - 首页词典卡片上的名字是 `config/dictionaries.js` 里的 `name`。
 
 ### 加一种语言

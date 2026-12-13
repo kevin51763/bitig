@@ -41,7 +41,7 @@ SIYI.en = {
     '全部': 'All',
 
     /* ---------- 首页 ---------- */
-    '原文与拉丁转写对照': 'Script and Latin transliteration, side by side',
+    'bitig.ink——前人所以垂后，后人所以识古。': 'bitig.ink — written by those before, read by those after.',
     '选择文字': 'Choose a script',
     '转写或汉字': 'Transliteration or Chinese',
     '查词典': 'Look up',

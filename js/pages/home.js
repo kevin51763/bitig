@@ -6,26 +6,88 @@
 
   /* “试一试”：选一种文字，输入转写，右边随即写出原文；按回车或点“查词典”，到那种文字的词典里查这个词。
      新来的人不用读说明，试一下就知道这个网站是做什么的。
-     每种文字一行：语言简写 → [查词用哪部词典, 那部词典的输入方式, 空着时显示的例词]。
+     每种文字一行：语言简写 → [查词用哪部词典, 那部词典的输入方式, 输入框里提示的例词, 空着时右边轮流写出的词]。
+     轮流写出的词用转写来写，网站自己转成原文；词组中间可以有空格，如 'möngke tngri'。
      只列出 config/languages.js 里有、且有转换规则（js/converters/）的文字 */
-  const TRY = { mnc: ['manhan', 'mnc', 'abka'], mn: ['menghan', 'mn', 'bičig'], bo: ['tibetan', 'bo', 'bkra shis'] };
+  const TRY = {
+    mnc: ['manhan', 'mnc', 'abka', ['baturu', 'mergen', 'janggin', 'niyalma', 'enduringge']],
+    mn: ['menghan', 'mn', 'bičig', ['mongγol', 'baγatur', 'činggis', 'sečen', 'möngke tngri']],
+    bo: ['tibetan', 'bo', 'bkra shis', ['bkra shis bde legs', 'thugs rje che', 'snying rje', 'dkon mchog', 'bod yig']]
+  };
   function buildTry() {
     const langs = SIYI.languages.filter(l => TRY[l.id] && SIYI.converters[l.id] && !l.hidden && !l.wip);
     $('home-try').hidden = $('home-try-script').hidden = !langs.length;
     if (!langs.length) return;
     let cur = langs.find(l => l.id === SIYI.store.get('home-try-lang')) || langs[0];
     const qEl = $('home-try-q'), out = $('home-try-script');
+    out.innerHTML = '<span class="hero-word"><span class="hero-text"></span><span class="hero-dot" aria-hidden="true"></span></span>';
+    const word = out.querySelector('.hero-word'), text = out.querySelector('.hero-text'), dot = out.querySelector('.hero-dot');
     const script = t => { try { return SIYI.converters[cur.id].toScript(t); } catch (e) { return ''; } };
+
+    /* 输入框空着时，右边像打字一样一笔一笔写出 TRY 里的词，写完停一会儿再擦掉，换下一个。
+       读者一输入就停下，改写他输入的内容；清空后接着写。系统设置了“减少动态效果”的，只换词，不做动画 */
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };   // 重新播一次动画
+    // 一个词拆成一笔一笔：藏文按字丛（上下叠在一起的算一个），满文、蒙古文按字母
+    const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('bo', { granularity: 'grapheme' }) : null;
+    const pieces = s => cur.id === 'bo' && seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
+    let run = 0, playing = false, shown = TRY[cur.id][2];   // shown：正在写的词，空着按回车就查它
+    async function play() {
+      const me = ++run; playing = true;
+      for (let i = 0; me === run; i++) {
+        if (!out.offsetParent) { await sleep(1000); i--; continue; }   // 不在首页时等着
+        const words = TRY[cur.id][3] || [TRY[cur.id][2]];
+        shown = words[i % words.length];
+        const p = pieces(script(shown));
+        dot.className = 'hero-dot';
+        // 词太长、右边这一块放不下时，把字缩小一些（竖写量高度，横写量宽度），圆点也要留出位置
+        text.textContent = p.join(''); word.style.fontSize = '';
+        const v = out.classList.contains('v'), room = (v ? out.clientHeight : out.clientWidth) * .8, len = v ? word.offsetHeight : word.offsetWidth;
+        if (len > room) word.style.fontSize = (room / len).toFixed(3) + 'em';
+        text.textContent = '';
+        if (calm.matches) { text.textContent = p.join(''); await sleep(3500); continue; }
+        for (let n = 1; n <= p.length; n++) {
+          if (me !== run) return;
+          text.textContent = p.slice(0, n).join('');
+          again(word, 'pop'); again(dot, 'pop');
+          await sleep(170);
+        }
+        if (me !== run) return;
+        dot.className = 'hero-dot rest';
+        await sleep(2400);
+        if (me !== run) return;
+        dot.className = 'hero-dot';
+        for (let n = p.length - 1; n >= 0 && me === run; n--) { text.textContent = p.slice(0, n).join(''); await sleep(50); }
+        await sleep(380);
+      }
+    }
+    function stop() { run++; playing = false; }
+
     function draw() {
-      const q = qEl.value.trim(), eg = TRY[cur.id][2];
-      const cjk = /[\u3400-\u9fff]/.test(q);   // 输入的是汉字：不转写，按回车在释义里反查
-      out.className = 'hero-script' + SIYI.vertClass(cur, 'v') + (q && !cjk ? '' : ' eg');
+      const q = qEl.value.trim();
+      const cjk = /[㐀-鿿]/.test(q);   // 输入的是汉字：不转写，按回车在释义里反查
+      const typing = q && !cjk;
+      out.className = 'hero-script' + SIYI.vertClass(cur, 'v') + (typing ? '' : ' eg');   // 空着时写的是例词，颜色淡一些
       out.style.fontFamily = cur.font || '';
       out.dir = cur.dir || 'ltr'; out.lang = cur.id;
-      out.textContent = script(q && !cjk ? q : eg);   // 空着时写出例词，颜色淡一些
+      out.setAttribute('aria-live', typing ? 'polite' : 'off');   // 例词一笔一笔地变，不念给读屏软件
+      if (typing) { stop(); dot.className = 'hero-dot'; word.style.fontSize = ''; text.textContent = script(q); }
+      else if (!playing) { text.textContent = ''; play(); }
     }
+
+    /* 右边写出的词，中线对齐左边输入框的中线。左边标题换行、字体载入后位置会变，所以随时重新量 */
+    const hero = $('home-hero');
+    const align = () => {
+      const a = hero.getBoundingClientRect(), b = qEl.getBoundingClientRect();
+      if (b.height) hero.style.setProperty('--try-mid', (b.top - a.top + b.height / 2) + 'px');
+    };
+    if (window.ResizeObserver) new ResizeObserver(align).observe(hero.querySelector('.hero-main'));
+    if (document.fonts) document.fonts.ready.then(align);
+
     function pick(l) {
       cur = l; SIYI.store.set('home-try-lang', l.id);
+      stop();
       $('home-try-langs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === l.id)));
       qEl.placeholder = `输入${l.name}转写，如 ${TRY[l.id][2]}；也可输入汉字`;
       $('home-try-note').innerHTML = `整段文字的转写在<a href="${esc(SIYI.href('tool-' + l.id))}">${esc(l.name)}对照转写</a>里做。`;
@@ -39,7 +101,7 @@
     qEl.addEventListener('input', draw);
     $('home-try').addEventListener('submit', e => {
       e.preventDefault();
-      const q = qEl.value.trim() || TRY[cur.id][2];   // 空着就查例词
+      const q = qEl.value.trim() || shown;   // 空着就查右边正在写的词
       SIYI.pages.dict.open(TRY[cur.id][0], q, TRY[cur.id][1]);
     });
     pick(cur);
@@ -47,7 +109,11 @@
 
   function build() {
     const site = SIYI.config.site, D = SIYI.dictionaries;
-    $('home-lead').textContent = site.lead || '';
+    // 标题按小句分成几段，换行只落在“——”“，”“。”这些地方，不把一个小句拆到两行。
+    // 先换成当前界面语言（英文时整句换掉），再分段
+    const lead = SIYI.t(site.lead || '');
+    $('home-lead').innerHTML = (lead.match(/[^，。；：！？、]*?(?:——|[，。；：！？、]|$)/g) || []).filter(Boolean)
+      .map(s => `<span>${esc(s)}</span>`).join('');
     $('home-lead').hidden = !site.lead;
     $('home-origin').textContent = site.origin || '';
     $('home-origin').hidden = !site.origin;
