@@ -20,11 +20,12 @@
     if (!langs.length) return;
     let cur = langs.find(l => l.id === SIYI.store.get('home-try-lang')) || langs[0];
     const qEl = $('home-try-q'), out = $('home-try-script');
-    out.innerHTML = '<span class="hero-word"><span class="hero-text"></span><span class="hero-dot" aria-hidden="true"></span></span>';
-    const word = out.querySelector('.hero-word'), text = out.querySelector('.hero-text'), dot = out.querySelector('.hero-dot');
+    out.innerHTML = '<span class="hero-word"><span class="hero-text"></span></span>';
+    const word = out.querySelector('.hero-word'), text = out.querySelector('.hero-text');
     const script = t => { try { return SIYI.converters[cur.id].toScript(t); } catch (e) { return ''; } };
 
-    /* 输入框空着时，右边像打字一样一笔一笔写出 TRY 里的词，写完停一会儿再擦掉，换下一个。
+    /* 输入框空着时，右边像打字一样一笔一笔写出 TRY 里的词，词尾跟着一条光标，写完光标一闪一闪，
+       停一会儿再擦掉，换下一个。
        读者一输入就停下，改写他输入的内容；清空后接着写。系统设置了“减少动态效果”的，只换词，不做动画 */
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -40,29 +41,29 @@
         const words = TRY[cur.id][3] || [TRY[cur.id][2]];
         shown = words[i % words.length];
         const p = pieces(script(shown));
-        dot.className = 'hero-dot';
-        // 词太长、右边这一块放不下时，把字缩小一些（竖写量高度，横写量宽度），圆点也要留出位置
+        // 词太长、右边这一块放不下时，把字缩小一些（竖写量高度，横写量宽度）
         text.textContent = p.join(''); word.style.fontSize = '';
-        const v = out.classList.contains('v'), room = (v ? out.clientHeight : out.clientWidth) * .8, len = v ? word.offsetHeight : word.offsetWidth;
+        const v = out.classList.contains('v'), room = (v ? out.clientHeight : out.clientWidth) * .85, len = v ? word.offsetHeight : word.offsetWidth;
         if (len > room) word.style.fontSize = (room / len).toFixed(3) + 'em';
         text.textContent = '';
         if (calm.matches) { text.textContent = p.join(''); await sleep(3500); continue; }
+        word.classList.remove('blink');
         for (let n = 1; n <= p.length; n++) {
           if (me !== run) return;
           text.textContent = p.slice(0, n).join('');
-          again(word, 'pop'); again(dot, 'pop');
+          again(word, 'pop');
           await sleep(170);
         }
         if (me !== run) return;
-        dot.className = 'hero-dot rest';
-        await sleep(2400);
+        word.classList.add('blink');   // 写完，光标开始闪
+        await sleep(2600);
         if (me !== run) return;
-        dot.className = 'hero-dot';
+        word.classList.remove('blink');
         for (let n = p.length - 1; n >= 0 && me === run; n--) { text.textContent = p.slice(0, n).join(''); await sleep(50); }
         await sleep(380);
       }
     }
-    function stop() { run++; playing = false; }
+    function stop() { run++; playing = false; word.classList.remove('blink'); }
 
     function draw() {
       const q = qEl.value.trim();
@@ -72,17 +73,17 @@
       out.style.fontFamily = cur.font || '';
       out.dir = cur.dir || 'ltr'; out.lang = cur.id;
       out.setAttribute('aria-live', typing ? 'polite' : 'off');   // 例词一笔一笔地变，不念给读屏软件
-      if (typing) { stop(); dot.className = 'hero-dot'; word.style.fontSize = ''; text.textContent = script(q); }
+      if (typing) { stop(); word.style.fontSize = ''; text.textContent = script(q); }
       else if (!playing) { text.textContent = ''; play(); }
     }
 
-    /* 右边写出的词，中线对齐左边输入框的中线。左边标题换行、字体载入后位置会变，所以随时重新量 */
-    const hero = $('home-hero');
+    /* 右边写出的词，中线对齐左边输入框的中线：量输入框中线离左边这一栏顶上多远。字体载入、窗口变宽变窄后位置会变，所以随时重新量 */
+    const hero = $('home-hero'), main = hero.querySelector('.hero-main');
     const align = () => {
-      const a = hero.getBoundingClientRect(), b = qEl.getBoundingClientRect();
+      const a = main.getBoundingClientRect(), b = qEl.getBoundingClientRect();
       if (b.height) hero.style.setProperty('--try-mid', (b.top - a.top + b.height / 2) + 'px');
     };
-    if (window.ResizeObserver) new ResizeObserver(align).observe(hero.querySelector('.hero-main'));
+    if (window.ResizeObserver) new ResizeObserver(align).observe(main);
     if (document.fonts) document.fonts.ready.then(align);
 
     function pick(l) {
