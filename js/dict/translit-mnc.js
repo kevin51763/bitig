@@ -35,8 +35,10 @@
       .replace(/[v@]/g, 'ū').replace(/[Sx]/g, 'š').replace(/K/g, "k'").replace(/R/g, 'ž');
   }
 
-  // 查询用的逐字归并：ū 与 u、š 与 s、ž 与 r 视为相同，去掉标点
-  var FOLD = { 'ū': 'u', v: 'u', '@': 'u', 'š': 's', x: 's', 'ž': 'r' };
+  /* 查询用的逐字归并：ū 与 u、ž 与 r 视为相同，去掉标点。
+     š 不并入 s：输入的 S、x、š 都当作 š，查 gaxan 只找 gašan，不找 gasan。
+     大写的 S 要单独写在表里，否则会先变成小写 s */
+  var FOLD = { 'ū': 'u', v: 'u', '@': 'u', 'š': 'š', S: 'š', x: 'š', 'ž': 'r' };
   function foldChar(c) {
     var l = c.toLowerCase();
     if (FOLD[c] || FOLD[l]) return FOLD[c] || FOLD[l];

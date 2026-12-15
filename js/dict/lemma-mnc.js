@@ -3,8 +3,8 @@
    这里只按词尾推出可能的原形，词库里有没有这个词，由查询程序（js/dict/core.js）去核对，
    推错了也不要紧：词库里没有的原形不会显示。
 
-   规则只认归并后的写法：ū 写作 u，š 写作 s，ž 写作 r（与 translit-mnc.js 的归并一致），
-   所以下面的表里一律写 u、s，如 -rakū 写作 raku。
+   规则只认归并后的写法：ū 写作 u，ž 写作 r，š 仍写作 š（与 translit-mnc.js 的归并一致），
+   所以下面的表里 ū 一律写 u，如 -rakū 写作 raku。
 
    要补规则：
      不规则动词加在 IRREGULAR 里，写成 变化形: '原形'。
@@ -53,7 +53,7 @@
   function lemmas(w) {
     w = String(w || '').trim();
     var out = { first: [], imper: [], derived: [] };
-    if (!w || w.indexOf(' ') >= 0 || /[^a-z]/.test(w)) return out;
+    if (!w || w.indexOf(' ') >= 0 || /[^a-zš]/.test(w)) return out;
     if (IRREGULAR[w]) { out.first.push(IRREGULAR[w]); return out; }
     var stems = [];
     ENDINGS.forEach(function (end) {

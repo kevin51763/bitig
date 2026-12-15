@@ -59,11 +59,14 @@
       .replace(/[GcjSOUEDTKxCHQNA]/g, function (c) { return ACAD[c]; });
   }
 
-  // 查询用的逐字归并：学术写法与栗林均写法、q 与 k、γ 与 g、ö 与 o、ü 与 u 视为相同，去掉标点
-  var FOLD = { '\u03B3': 'g', '\u0263': 'g', '\u010D': 'c', '\u01F0': 'j', '\u0161': 's',
+  /* 查询用的逐字归并：学术写法与栗林均写法、q 与 k、γ 与 g、ö 与 o、ü 与 u 视为相同，去掉标点。
+     š 不并入 s：栗林均写法的大写 S 和学术写法的 š 都当作 š，与小写 s 分开。
+     大写的 S 要单独写在表里，并且先查原字母，否则会先变成小写 s */
+  var FOLD = { '\u03B3': 'g', '\u0263': 'g', '\u010D': 'c', '\u01F0': 'j', '\u0161': '\u0161', S: '\u0161',
     '\u00F6': 'o', '\u00FC': 'u', '\u0113': 'e', q: 'k', v: 'u', x: 'k' };
   function foldChar(c) {
     var l = c.toLowerCase();
+    if (FOLD[c]) return FOLD[c];
     if (FOLD[l]) return FOLD[l];
     return /[a-z ]/.test(l) ? l : '';
   }
