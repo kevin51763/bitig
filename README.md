@@ -32,7 +32,7 @@ manifest.webmanifest  装到手机主屏幕时用的名字、图标和底色。�
 robots.txt、sitemap.xml  给搜索引擎看的说明和网址清单。平时不用动（bitig.ink 上的网址清单由服务器自动生成）
 
 config/               网站的设置
-  site.js               网站名、首页介绍、留言和访问计数的开关、联系邮箱
+  site.js               网站名、首页介绍、留言和访问计数的开关、联系邮箱、冬天的装饰
   languages.js          语言清单：名字、导航顺序、用哪种编辑器、字体、书写方向
   dictionaries.js       词典链接
   en.js                 界面文字的中英对照表（读者选英文时才下载）
@@ -47,7 +47,7 @@ css/                  样式
   theme.css             配色和各种文字的字体（想改颜色就改这里）
   fonts.css             字体文件的登记
   其余                  各部分的版式：base 通用，layout 页头页脚和首页，pages 文章资料名句，
-                        two-pane、three-pane 两种编辑器，dict 词典
+                        two-pane、three-pane 两种编辑器，dict 词典，winter 冬天的装饰
 fonts/                字体文件，随网站发布
 
 js/                   程序
@@ -62,6 +62,7 @@ js/                   程序
   converters/           各文字的转换规则，一种文字一个文件
   data/                 碑文词形表
   dict/                 词典的查询程序和各部词典的设置
+  winter/               冬天的装饰：冰面、滑冰的人、趣味栏目、霜窗
 dict/
   data/                 词库，由脚本生成，不要手改（其中 gloss/ 是悬停释义用的短释义表）
   tools/                生成词库的 Python 脚本
@@ -234,6 +235,16 @@ python3 dict/tools/build_tibetan.py /tmp/tibdict
 - 搜索结果和浏览器标签上，首页显示成“bitig — 一句说明”。这句说明是 `config/site.js` 的 `tagline`，写别人会搜的词。改它时，`index.html` 开头 `<title>` 和 `og:title` 里的同一句话也要跟着改。
 - “试一试”里有哪几种文字、各查哪部词典、输入框里提示哪个例词，在 `js/pages/home.js` 开头的 `TRY` 里。输入框空着时，右边像打字一样轮流写出几个词，这几个词也在 `TRY` 里，用转写来写，每种文字一组，可以增删。
 - 首页词典卡片上的名字是 `config/dictionaries.js` 里的 `name`。
+
+### 冬天的装饰
+
+冬天的几周里，首页和词典页结冰，有人仿《冰嬉图》的样子列队滑冰；首页多一个趣味栏目“冰嬉”；对照转写页的输入框结霜，霜上写出文中的词。都画在文字后面，不影响使用。
+
+- **开关和日期**：`config/site.js` 的 `winter`。`on` 写 false 就全年不出现；`from`、`to` 是开始和结束的“月-日”，可以跨年。日期按读者自己的电脑算，日期以外不下载这些程序。
+- **首页右边轮流写出的词**：同一处的 `words`，满文、蒙古文、藏文各一组，写转写。
+- **趣味栏目里的画和名字**：`js/winter/fun.js` 里的 `GROUPS`，每组八幅。带满文词的，点一下到满汉词典里查，所以词要在满汉词典里查得到。英文名字加在 `config/en.js`。
+- **人的大小、快慢、疏密**：`js/winter/scenes.js` 开头的 `SET`。颜色和衣着在 `js/winter/figure.js`，结冰、化冰的快慢在 `js/winter/ice.js` 的 `TIME`，霜上隔几秒写一个词在 `js/winter/frost.js` 的 `COLD`。
+- 读者的系统设了“减少动态效果”的，只显示静止的画。
 
 ### 加一种语言
 
