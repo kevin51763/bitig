@@ -17,10 +17,10 @@
   // 颜料：石青、朱砂、藤黄、铅白、墨、赭石。DAY 用在浅色页面，NIGHT 用在深色页面
   const DAY = { ink: '#2a211c', robe: '#2d4576', robe2: '#3f5d96', yellow: '#dda62f', white: '#f6f0e2', red: '#b83a28', blue: '#3a64a8', green: '#5f8f7a', ochre: '#a9713c', plum: '#6d3f4a',
     skin: '#efcfae', black: '#211d1f', pants: '#f3eee2', steel: '#5f6d78', wood: '#a8412d', gold: '#c8963a', twig: '#8b7350', leather: '#7a5233', paper: '#e9dcc0', water: '#3f627c', fish: '#7f95a3',
-    ice: '213,226,235', track: '250,253,255', trackEdge: '132,158,180', crack: '120,146,168', shadow: '62,86,112', frost: '108,146,190', smoke: '110,110,115' };
+    ice: '213,226,235', track: '250,253,255', trackEdge: '132,158,180', crack: '120,146,168', shadow: '62,86,112', frost: '92,158,216', smoke: '110,110,115' };
   const NIGHT = { ink: '#0c0f14', robe: '#4a68a6', robe2: '#5f80bf', yellow: '#e0b044', white: '#efe8d8', red: '#c94c38', blue: '#5b86cc', green: '#72a68f', ochre: '#c08a52', plum: '#8f5a67',
     skin: '#ecc9a6', black: '#12141a', pants: '#e9e3d5', steel: '#a9b7c4', wood: '#b9503a', gold: '#d3a549', twig: '#8c7a5e', leather: '#93694a', paper: '#e3d6b8', water: '#0c1722', fish: '#9fb4c2',
-    ice: '40,58,80', track: '74,98,126', trackEdge: '18,28,42', crack: '120,146,172', shadow: '0,0,0', frost: '168,200,236', smoke: '200,205,215' };
+    ice: '40,58,80', track: '74,98,126', trackEdge: '18,28,42', crack: '120,146,172', shadow: '0,0,0', frost: '110,172,232', smoke: '200,205,215' };
 
   const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };

@@ -1,5 +1,5 @@
 /* 冬天的装饰之三：首页的冰面。仿《冰嬉图》的“转龙射球”，滑道绕着右边那个词转一圈，
-   八旗的旗手、弓手沿滑道排成长队，首尾相接，走个不停。
+   八旗的旗手、弓手沿滑道排成长队，冰结好以后从屏幕左边进场，走个不停。
    人的大小、快慢、疏密在 SET 里改。 */
 (function () {
   const X = SIYI.bingxi, { actor, live, M, clamp, mix, smooth, figure, BANNERS, rng } = X;
@@ -37,15 +37,16 @@
       const [kind, b] = kinds(i), a = actor(Object.assign({ rail: true, seed: i * 1.7, ph: i * 2.3, i, kind }, KINDS[kind](BANNERS[b % 8])));
       a.gen = (function* () { yield* M.glide(a, rand(.2, 3.5)); for (;;) { while (a.busy) yield; yield* M.trick(a); yield* M.glide(a, rand(.5, 2.8)); } })(); return a;
     });
-    let D = path.total + 60, shots = {}, arrows = [], silk = [];   // 一开始滑道上就站满了人，随冰面一起显出来
+    let D = -24, shots = {}, arrows = [], silk = [];   // D 是打头的人走到了滑道的哪里，一开始在屏幕左边外面
     return {
       men,
+      get gone() { return (D + 24) / (path.total + 84); }, set gone(v) { D = v * (path.total + 84) - 24; },   // 0 还没进场，1 打头的人走完了全程
       ground(c, P) {
         ice(c, P, W, H, Math.max(0, top - 96 * u), bottom + 12, cracks);
         const ln = (wd, st) => { c.beginPath(); path.s.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.lineWidth = wd; c.strokeStyle = st; c.stroke(); }; ln(18 * u, `rgba(${P.trackEdge},.2)`); ln(15 * u, `rgba(${P.track},.82)`); ln(1, `rgba(${P.trackEdge},.28)`);
       },
-      update(dt, t) {
-        D += speed * dt * u;
+      update(dt, t, go) {
+        if (go) D += speed * dt * u;
         for (const o of G) { o.v += (-o.swing * 60 - o.v * 1.6) * dt; o.swing += o.v * dt; }
         for (const a of men) {
           const l0 = D - a.i * gap; a.on = l0 > -60; if (!a.on) continue; const lap = Math.floor((l0 + 60) / cycle), l = l0 - lap * cycle + (8 * Math.sin(t * .55 + a.seed) + 4 * Math.sin(t * 1.27 + a.seed * 2)) * u;

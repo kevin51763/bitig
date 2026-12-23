@@ -1,7 +1,7 @@
-/* 冬天的装饰之二：动作、结冰、输入框上的霜。
+/* 冬天的装饰之二：动作、结冰、输入框上的薄冰。
    前半是人物的动作：跳跃、旋转、燕式、蹲滑、倒立……每个动作是一段小程序，一步一步往下走。
-   后半是首页的冰面（stage）和输入框上的霜（rime，首页和词典页都用）。
-   快慢在 TIME 里改，单位是秒：ice 是冰面从无到有，rime 是霜长满，thaw 是打字后霜化开。 */
+   后半是首页的冰面（stage）和输入框上的薄冰（rime，首页和词典页都用）。
+   快慢在 TIME 里改，单位是秒：ice 是冰面从无到有，rime 是输入框冻上，thaw 是打字后化开。 */
 (function () {
   const X = SIYI.bingxi, { pose, skate, stand, clamp, mix, smooth, TAU } = X;
   const TIME = { ice: 5, rime: 2.4, thaw: .9 };
@@ -110,10 +110,10 @@
   const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
   const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 
-  /* 首页的冰面。冰像薄雾一样一片一片地显出来，靠近输入框的地方略早，没有清楚的边，人随冰面一起渐渐现出。
+  /* 首页的冰面。冰像薄雾一样一片一片地显出来，靠近输入框的地方略早，没有清楚的边，人等冰面结得差不多了再进场。
      host   放画布的元素
      box()  画布的位置（left、top）、大小（W、H），从哪一点（sx、sy）开始；栏目没有显示时返回 null
-     build(B)  布置场景，返回 { ground 画冰面, update 走一步, draw 画人物, over 画最上面一层 }
+     build(B)  布置场景，返回 { ground 画冰面, update 走一步, draw 画人物, over 画最上面一层, gone 队伍走了多远，可以改 }
      返回 { freeze 结冰；已经结了的，按现在的版面重新量 } */
   function stage({ host, box, build }) {
     const cv = document.createElement('canvas'), N = 6, FPS = 40; cv.className = 'winter-ice'; cv.setAttribute('aria-hidden', 'true'); host.prepend(cv);
@@ -122,7 +122,7 @@
     function layout() {
       const b = box(); if (!b || b.W < 60 || b.H < 60) return false;
       B = b; P = X.palette(); const dpr = Math.min(2, devicePixelRatio || 1), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-      cv.width = B.W * dpr; cv.height = B.H * dpr; cv.style.cssText = `left:${B.left}px;top:${B.top}px;width:${B.W}px;height:${B.H}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0); sc = build(B, P);
+      cv.width = B.W * dpr; cv.height = B.H * dpr; cv.style.cssText = `left:${B.left}px;top:${B.top}px;width:${B.W}px;height:${B.H}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0); const gone = sc ? sc.gone : 0; sc = build(B, P); sc.gone = gone;   // 版面变了重新布置时，队伍接着原来的地方走
       // 每一小格何时冻上：大片的、柔和的深浅，加上离输入框的远近
       fw = Math.ceil(B.W / N) + 1; fh = Math.ceil(B.H / N) + 1; F = new Float32Array(fw * fh); A = new Float32Array(fw * fh); const far = Math.max(B.sx, B.W - B.sx);
       for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const px = x * N, py = y * N, d = Math.hypot(px - B.sx, (py - B.sy) * 1.3) / far; F[y * fw + x] = clamp(d * .5 + (noise(px / 230 + 3, py / 120) * .7 + noise(px / 90, py / 55 + 9) * .3) * .5); }
@@ -138,16 +138,16 @@
       if (fz >= 1) g.drawImage(bg, 0, 0, W, H);
       else { field(); const c = buf.getContext('2d'), q = buf.width / W; c.globalCompositeOperation = 'copy'; c.drawImage(bg, 0, 0); c.globalCompositeOperation = 'destination-in'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(mask, -N * q / 2, -N * q / 2, fw * N * q, fh * N * q); g.drawImage(buf, 0, 0, W, H); }
       const list = []; sc.draw((y, fn, x, own) => list.push([y, fn, x, own]), g, P, T);
-      for (const [, fn, x, own] of list.sort((a, b) => a[0] - b[0])) { const q = smooth((thick(x, own) - .45) / .55); if (q <= .02) continue;   // 冰结得差不多了，人才现出来
+      for (const [, fn, x, own] of list.sort((a, b) => a[0] - b[0])) { const q = smooth((thick(x, own) - .45) / .55); if (q <= .02) continue;   // 脚下的冰结得差不多了才画
         g.globalAlpha = q; fn(); g.globalAlpha = 1; }
       if (sc.over && fz >= 1) sc.over(g, P, T);
     }
     function step(now) {
       raf = 0; if (now - last < 1000 / FPS - 3) { raf = requestAnimationFrame(step); return; }
-      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; T += dt; fz = Math.min(1, fz + dt / TIME.ice); sc.update(dt, T); paint(); if (seen) raf = requestAnimationFrame(step);
+      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; T += dt; fz = Math.min(1, fz + dt / TIME.ice); sc.update(dt, T, fz > .7); paint(); if (seen) raf = requestAnimationFrame(step);
     }
     const run = () => { if (on && seen && !raf && !calm.matches) { last = performance.now(); raf = requestAnimationFrame(step); } };
-    const still = () => { fz = 1; for (let i = 0; i < 90; i++) sc.update(.03, i * .03); paint(); };   // 读者设了“减少动态效果”：只画一幅静止的画
+    const still = () => { fz = sc.gone = 1; for (let i = 0; i < 90; i++) sc.update(.03, i * .03, true); paint(); };   // 读者设了“减少动态效果”：只画一幅静止的画
     function freeze() {
       if (!on) { if (!layout()) return; on = true; fz = T = 0; calm.matches ? still() : run(); return; }
       const b = box(); if (!b || ['left', 'top', 'W', 'H'].every(k => Math.abs(b[k] - B[k]) < 2) && X.palette() === P) return; if (layout()) calm.matches ? still() : (paint(), run());
@@ -156,21 +156,22 @@
     new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; run(); }).observe(cv); return { freeze };
   }
 
-  /* 输入框上的霜。框里空着时，霜花从四边慢慢长出来；一打字就化开，水珠从框沿滴下。
+  /* 输入框上的薄冰：一层浅蓝色，四边深，中间浅。框里空着时从四边往中间慢慢冻上；一打字就化开，水珠从框沿滴下。
      radius 是输入框的圆角。返回 { sync }：用程序改了框里的字以后，叫它看一眼 */
   function rime(input, radius) {
     const cv = document.createElement('canvas'), DROP = 26; cv.className = 'winter-frost'; cv.setAttribute('aria-hidden', 'true'); input.parentNode.append(cv);
-    const g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let w = 0, h = 0, P, lines = [], q = 0, drops = [], raf = 0, last = 0;
+    const g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let w = 0, h = 0, P, q = 0, drops = [], raf = 0, last = 0;
     function layout() {
-      const i = input.getBoundingClientRect(), p = input.parentNode, o = p.getBoundingClientRect(); if (!i.width) return false; w = i.width; h = i.height; P = X.palette(); lines = ferns(w, h, 5);
+      const i = input.getBoundingClientRect(), p = input.parentNode, o = p.getBoundingClientRect(); if (!i.width) return false; w = i.width; h = i.height; P = X.palette();
       const r = Math.min(2, devicePixelRatio || 1); cv.width = w * r; cv.height = (h + DROP) * r; cv.style.cssText = `left:${i.left - o.left - p.clientLeft}px;top:${i.top - o.top - p.clientTop}px;width:${w}px;height:${h + DROP}px`; g.setTransform(r, 0, 0, r, 0, 0); return true;
     }
     function paint() {
       const c = P.frost; g.clearRect(0, 0, w, h + DROP);
       if (q > 0) {
-        g.save(); g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, h, radius) : g.rect(0, 0, w, h); g.clip(); const e = 12 * q;
-        for (const [x0, y0, x1, y1] of [[0, 0, 0, e], [0, h, 0, h - e], [0, 0, e, 0], [w, 0, w - e * 3, 0]]) { const s = g.createLinearGradient(x0, y0, x1, y1); s.addColorStop(0, `rgba(${c},${.34 * q})`); s.addColorStop(1, `rgba(${c},0)`); g.fillStyle = s; g.fillRect(0, 0, w, h); }
-        g.lineCap = 'round'; for (const [a, b, x, y, lw, at] of lines) { const v = clamp((q * 1.5 - at) / .15); if (v <= 0) continue; g.strokeStyle = `rgba(${c},${.62 * v})`; g.lineWidth = lw; g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); } g.restore();
+        g.save(); g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, h, radius) : g.rect(0, 0, w, h); g.clip(); const u = smooth(q), e = 5 + h * .5 * u;
+        g.fillStyle = `rgba(${c},${.17 * u})`; g.fillRect(0, 0, w, h);
+        for (const [x0, y0, x1, y1] of [[0, 0, 0, e], [0, h, 0, h - e], [0, 0, e * 1.6, 0], [w, 0, w - e * 1.6, 0]]) { const s = g.createLinearGradient(x0, y0, x1, y1); for (const v of [0, .25, .5, .75, 1]) s.addColorStop(v, `rgba(${c},${.36 * u * (1 - v) * (1 - v)})`); g.fillStyle = s; g.fillRect(0, 0, w, h); }
+        g.restore();
       }
       for (const d of drops) { const s = Math.min(1, d.v / 60); g.globalAlpha = clamp((h + DROP - d.y) / 12); g.fillStyle = `rgba(${c},.75)`; g.beginPath(); g.ellipse(d.x, d.y, d.r * (1 - s * .25), d.r * (1 + s * .7), 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
     }
@@ -186,20 +187,5 @@
     input.addEventListener('input', sync); new ResizeObserver(again).observe(input); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again); again(); return { sync };
   }
 
-  /* 霜花：从四边往里长，主枝两侧斜出小枝。返回一条条短线 [x0, y0, x1, y1, 粗细, 先后] */
-  function ferns(w, h, seed) {
-    const r = X.rng(seed), out = [];
-    for (let x = 6; x < w; x += 13 + r() * 17) { const e = Math.min(x, w - x) / w; for (const top of [1, 0]) fern(out, r, x + r() * 8, top ? 0 : h, (top ? 1 : -1) * Math.PI / 2 + (r() - .5) * 1.5, 4 + r() * r() * 15 + (e < .05 ? 4 : 0), r() * .3 + e * .7); }
-    for (const [x, d] of [[0, 1], [w, -1]]) for (const y of [0, h]) fern(out, r, x, y, Math.atan2(y ? -1 : 1, d * (d > 0 ? 1.1 : 1.9)), d > 0 ? 17 : 34, 0);
-    fern(out, r, w, h * .5, Math.PI + .12, 27, .05); return out;
-  }
-  function fern(out, r, x, y, a, len, at, dep = 0) {
-    const n = Math.max(4, len / 2.4 | 0), curl = (r() - .5) * 1.1; let px = x, py = y;
-    for (let i = 0; i < n; i++) {
-      a += curl / n; const u = i / n, qx = px + Math.cos(a) * len / n, qy = py + Math.sin(a) * len / n; out.push([px, py, qx, qy, (dep ? .55 : .95) * (1 - u * .5), at + u * .4]); px = qx; py = qy;
-      const l = len * (dep ? .26 : .4) * Math.sin((1 - u) * 1.5) * (.7 + r() * .6);
-      if (l > 1.4 && (!dep || i % 2) && !(len > 24 && i % 3)) for (const s of [-1, 1]) dep || l < 4 ? out.push([px, py, px + Math.cos(a + s * .95) * l, py + Math.sin(a + s * .95) * l, .5, at + u * .4 + .06]) : fern(out, r, px, py, a + s * .95, l, at + u * .4 + .05, 1);
-    }
-  }
   Object.assign(X, { actor, live, M, DEPTH, stage, rime });
 })();
