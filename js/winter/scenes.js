@@ -5,8 +5,8 @@
 (function () {
   const X = SIYI.bingxi, { actor, live, M, clamp, mix, smooth, figure, BANNERS, rng } = X;
   const SET = {
-    home: { height: 46, speed: 82, gap: 104 },   // 身高、每秒滑多远、前后两人的距离，单位都是像素；地方窄时一起缩小
-    dict: { height: 44, speed: 70, gap: 82 }
+    home: { height: 46, speed: 48, gap: 104 },   // 身高、每秒滑多远、前后两人的距离，单位都是像素；地方窄时一起缩小
+    dict: { height: 44, speed: 42, gap: 82 }
   };
   const rand = (a, b) => a + Math.random() * (b - a);
   const edgeOf = b => b.edge || (b.c === 'white' ? 'blue' : b.c === 'yellow' ? 'robe' : 'gold');
@@ -112,7 +112,7 @@
       const m = main.getBoundingClientRect(), r = res.getBoundingClientRect(), last = list.lastElementChild; if (!r.width || !last) return null;
       const page = getComputedStyle(main).overflowY === 'visible';   // 手机上整页滚动，冰面一直铺到屏幕底
       const from = Math.max(r.top, last.getBoundingClientRect().bottom + 4), H = Math.floor(page ? innerHeight - from - scrollY : Math.min(r.bottom, innerHeight) - from), i = input.getBoundingClientRect(); if (H < 118 || res.scrollTop > 2) return null;
-      return { left: r.left - m.left - main.clientLeft, top: from - m.top - main.clientTop, W: res.clientWidth, H, sx: clamp(i.left + i.width / 2 - r.left, 0, r.width), sy: 0, radius: 2, melt: 1.2 };
+      return { left: r.left - m.left - main.clientLeft, top: from - m.top - main.clientTop, W: res.clientWidth, H, sx: clamp(i.left + i.width / 2 - r.left, 0, r.width), sy: 0, radius: 2, freeze: 4.5, melt: 1.2 };
     };
     const build = ({ W, H }) => {
       const k = Math.min(SET.dict.height, H / (H < 190 ? 2.5 : H < 250 ? 4 : 7.1), Math.max(33, W / 14)) / 106, u = k / .434, top = 64 * u + 4, bot = H - 11, C = W / 2, my = (top + bot) / 2, ry = (bot - top) / 2; let path, gates = [];

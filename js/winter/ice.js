@@ -1,7 +1,7 @@
 /* 冬天的装饰之二：动作，以及结冰、化冰。
    前半是人物的动作：跳跃、旋转、燕式、蹲滑、倒立……每个动作是一段小程序，一步一步往下走。
    后半是冰面：结冰时冰花从输入框向外铺开，化冰时处处化出水洼，连成一片后消失，人物随脚下的冰一起隐去。
-   快慢在 TIME 里改（单位是秒）。 */
+   首页的快慢在 TIME 里改（单位是秒）；词典页的写在 scenes.js 里 dict 的 box，freeze 是结冰，melt 是化冰。 */
 (function () {
   const X = SIYI.bingxi, { pose, skate, stand, clamp, mix, smooth, TAU } = X;
   const TIME = { freeze: 2.3, melt: 2.0 };
@@ -179,7 +179,7 @@
       if (sc.over) sc.over(g, P, T);
     }
     function advance(dt) {
-      T += dt; if (fz < 1 && mode === 'on') fz = Math.min(1, fz + dt / TIME.freeze); if (mode === 'melt') ml = Math.min(1, ml + dt / (B.melt || TIME.melt));
+      T += dt; if (fz < 1 && mode === 'on') fz = Math.min(1, fz + dt / (B.freeze || TIME.freeze)); if (mode === 'melt') ml = Math.min(1, ml + dt / (B.melt || TIME.melt));
       sc.update(dt, T, { leaving: mode === 'melt' });
       const want = mode === 'on' && !thawed ? smooth(fz * 1.25) : 0, was = fq; fq += clamp(want - fq, -dt / .9, dt / 1.4); if (fq !== was || drops.length || want < was) frost(fq, fq < was, dt);
     }
@@ -214,5 +214,5 @@
       if (l > 1.4 && (!dep || i % 2) && !(len > 24 && i % 3)) for (const s of [-1, 1]) dep || l < 4 ? out.push([px, py, px + Math.cos(a + s * .95) * l, py + Math.sin(a + s * .95) * l, .5, at + u * .4 + .06]) : fern(out, r, px, py, a + s * .95, l, at + u * .4 + .05, 1);
     }
   }
-  Object.assign(X, { actor, live, M, DEPTH, stage, ferns, fern, noise });
+  Object.assign(X, { actor, live, M, DEPTH, stage, ferns });
 })();
