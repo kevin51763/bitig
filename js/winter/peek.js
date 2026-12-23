@@ -27,13 +27,13 @@
 
   function peek() {
     const brand = SIYI.$('brand'), bar = brand.parentNode, calm = matchMedia('(prefers-reduced-motion: reduce)'), cv = document.createElement('canvas'), g = cv.getContext('2d');
-    cv.className = 'winter-peek'; cv.setAttribute('aria-hidden', 'true'); brand.append(cv);
+    cv.className = 'winter-peek'; cv.setAttribute('aria-hidden', 'true'); cv.hidden = true; brand.append(cv);   // 没有小人的时候画布要藏起来，不然会挡住旁边的按钮
     let men = [], raf = 0, last = 0, timer = 0, typed = -1e9, W = 0, H = 0, seal = 0, P, prev = '';
     const idle = () => calm.matches || !SIYI.$('v-home').hidden;   // 这些时候不出来
 
-    function layout() {   // 画布的底边就是页头的底边，右边到导航为止。seal 是印章的左边，没有印章是 0
-      const b = brand.getBoundingClientRect(), h = bar.getBoundingClientRect(), nav = SIYI.$('nav').getBoundingClientRect(), r = Math.min(2, devicePixelRatio || 1); W = Math.round(b.width + Math.min(12, Math.max(0, bar.scrollLeft ? 0 : nav.left - b.right))); H = Math.round(h.height); const s = brand.querySelector('.seal').getBoundingClientRect(); seal = s.width ? s.left - b.left : 0; P = X.palette();
-      cv.width = W * r; cv.height = H * r; cv.style.cssText = `left:0;top:${h.top - b.top}px;width:${W}px;height:${H}px`; g.setTransform(r, 0, 0, r, 0, 0);
+    function layout() {   // 画布的底边就是页头的底边，右边到导航为止；导航要左右滑动时（手机），不超出网站名。seal 是印章的左边，没有印章是 0
+      const b = brand.getBoundingClientRect(), h = bar.getBoundingClientRect(), nav = SIYI.$('nav').getBoundingClientRect(), r = Math.min(2, devicePixelRatio || 1); W = Math.round(b.width + (bar.scrollWidth > bar.clientWidth ? 0 : Math.min(12, Math.max(0, nav.left - b.right)))); H = Math.round(h.height); const s = brand.querySelector('.seal').getBoundingClientRect(); seal = s.width ? s.left - b.left : 0; P = X.palette();
+      cv.width = W * r; cv.height = H * r; cv.style.cssText = `left:0;top:${h.top - b.top}px;width:${W}px;height:${H}px`; g.setTransform(r, 0, 0, r, 0, 0); cv.hidden = false;
     }
     function man(act, o) {
       const b = BANNERS[Math.random() * 8 | 0], a = actor(Object.assign({ rail: true, noshadow: true, k: SIZE, up: -4, head: 1.45, face: 1.45 }, KINDS[act === 'flag' ? 'flag' : 'bow'](b), { bow: false, quiver: false, seal: seal > 0 }, o));
@@ -51,7 +51,7 @@
     function step(now) {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; g.clearRect(0, 0, W, H);
       for (const a of men) { a.holdL = a.holdR = null; live(a, dt); a.y = H + (TOP - a.up) * a.k; if (a.grip && a.up > 14) { const y = H - 1.5; a.holdL = { x: a.x + 11, y }; a.holdR = { x: a.x - 11, y }; } figure(g, P, a); }
-      men = men.filter(a => a.gen); if (men.length && !idle()) raf = requestAnimationFrame(step); else { men = []; g.clearRect(0, 0, W, H); plan(WAIT.next); }
+      men = men.filter(a => a.gen); if (men.length && !idle()) raf = requestAnimationFrame(step); else { men = []; cv.hidden = true; plan(WAIT.next); }
     }
     function plan(w) {
       clearTimeout(timer); if (idle()) return;
