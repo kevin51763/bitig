@@ -17,10 +17,10 @@
   // 颜料：石青、朱砂、藤黄、铅白、墨、赭石。DAY 用在浅色页面，NIGHT 用在深色页面
   const DAY = { ink: '#2a211c', robe: '#2d4576', robe2: '#3f5d96', yellow: '#dda62f', white: '#f6f0e2', red: '#b83a28', blue: '#3a64a8', green: '#5f8f7a', ochre: '#a9713c', plum: '#6d3f4a',
     skin: '#efcfae', black: '#211d1f', pants: '#f3eee2', steel: '#5f6d78', wood: '#a8412d', gold: '#c8963a', twig: '#8b7350', leather: '#7a5233', paper: '#e9dcc0', water: '#3f627c', fish: '#7f95a3',
-    ice: '213,226,235', track: '250,253,255', trackEdge: '132,158,180', crack: '120,146,168', shadow: '62,86,112', frost: '108,146,190', rim: '255,255,255', smoke: '110,110,115' };
+    ice: '213,226,235', track: '250,253,255', trackEdge: '132,158,180', crack: '120,146,168', shadow: '62,86,112', frost: '108,146,190', smoke: '110,110,115' };
   const NIGHT = { ink: '#0c0f14', robe: '#4a68a6', robe2: '#5f80bf', yellow: '#e0b044', white: '#efe8d8', red: '#c94c38', blue: '#5b86cc', green: '#72a68f', ochre: '#c08a52', plum: '#8f5a67',
     skin: '#ecc9a6', black: '#12141a', pants: '#e9e3d5', steel: '#a9b7c4', wood: '#b9503a', gold: '#d3a549', twig: '#8c7a5e', leather: '#93694a', paper: '#e3d6b8', water: '#0c1722', fish: '#9fb4c2',
-    ice: '40,58,80', track: '74,98,126', trackEdge: '18,28,42', crack: '120,146,172', shadow: '0,0,0', frost: '168,200,236', rim: '190,215,240', smoke: '200,205,215' };
+    ice: '40,58,80', track: '74,98,126', trackEdge: '18,28,42', crack: '120,146,172', shadow: '0,0,0', frost: '168,200,236', smoke: '200,205,215' };
 
   const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -182,9 +182,6 @@
       line([[h[0] - Math.sin(sway) * 9, h[1] + 9], [tx, ty]], 3.2, P.ink); line([[h[0] - Math.sin(sway) * 9, h[1] + 9], [tx, ty]], 1.9, P.ochre);
       g.beginPath(); const wv = u => Math.sin(t * 5 - u * 5) * 2.4 * (1 - u); g.moveTo(...on(.9, 0)); for (let i = 0; i <= 8; i++) { const u = .9 - i / 8 * .62; g.lineTo(...on(u, dir * (15 + wv(u)))); } g.lineTo(...on(.21, dir * 8)); g.lineTo(...on(.28, 0)); g.closePath(); S(main2(D)); line([on(.86, dir * 3.4), on(.34, dir * 3.4)], 1.2, trim); line([on(.86, dir * 11), on(.34, dir * 11)], 1.2, trim);
       g.beginPath(); g.moveTo(...on(.93, -9)); g.quadraticCurveTo(...on(1.04, 0), ...on(.93, 9)); g.closePath(); S(P.red); for (const d of [-7, 0, 7]) line([on(.93, d), on(.89, d)], 1.4, P.gold); line([on(1, 0), on(1.09, 0)], 1.4, P.ink); const f = on(1.09, 0); g.beginPath(); g.moveTo(f[0], f[1]); g.lineTo(f[0] + wind * 13, f[1] + 3); g.lineTo(f[0], f[1] + 7); g.closePath(); S(P.yellow, P.ink, lw * .7);
-    }
-    if (a.drum) {   // 腰鼓
-      const m = pj(11, 0, H + 7); g.beginPath(); g.ellipse(m[0], m[1], 9.5, 7.5, 0, 0, TAU); S(P.red); g.beginPath(); g.ellipse(m[0], m[1], 6.6, 5, 0, 0, TAU); S(P.paper, P.gold, 1.4); for (const e of arms) { const dx = m[0] - e.hd[0], dy = m[1] - 5 - e.hd[1], n = Math.hypot(dx, dy) || 1; line([e.hd, [e.hd[0] + dx / n * 13, e.hd[1] + dy / n * 13]], 1.8, P.ink); }
     }
     if (a.ball) { const h = [(R.hd[0] + Lh.hd[0]) / 2, (R.hd[1] + Lh.hd[1]) / 2]; silkBall(g, P, h[0], h[1] - 3, 7, t * 2); }
     if (a.fish) { const h = R.hd; line([h, [h[0], h[1] + 6]], .8, P.ink); drawFish(g, P, h[0], h[1] + 13, 1, Math.PI / 2 + Math.sin(t * 5) * .15); }

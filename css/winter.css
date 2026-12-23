@@ -1,11 +1,9 @@
-/* 冬天的装饰（js/winter/）：首页和词典页的冰面、趣味栏目。都画在文字后面，不挡鼠标 */
+/* 冬天的装饰（js/winter/）：首页的冰面和趣味栏目，首页和词典页输入框上的霜。都画在文字后面，不挡鼠标 */
 .winter-ice { position: absolute; z-index: -1; pointer-events: none; }
 .winter-frost { position: absolute; pointer-events: none; z-index: 1; }
 .winter .hero { isolation: isolate; }
 .winter .hero-row { position: relative; }
 .winter .hero-script.eg { opacity: .82; }
-.winter .dx-main { position: relative; isolation: isolate; }
-.winter .dx-hist { position: relative; }
 
 /* 首页的趣味栏目“冰嬉” */
 #home-fun .sec-head { align-items: center; }

@@ -1,10 +1,10 @@
-/* 冬天的装饰之二：动作，以及结冰、化冰。
+/* 冬天的装饰之二：动作、结冰、输入框上的霜。
    前半是人物的动作：跳跃、旋转、燕式、蹲滑、倒立……每个动作是一段小程序，一步一步往下走。
-   后半是冰面：结冰时冰花从输入框向外铺开，化冰时处处化出水洼，连成一片后消失，人物随脚下的冰一起隐去。
-   首页的快慢在 TIME 里改（单位是秒）；词典页的写在 scenes.js 里 dict 的 box，freeze 是结冰，melt 是化冰。 */
+   后半是首页的冰面（stage）和输入框上的霜（rime，首页和词典页都用）。
+   快慢在 TIME 里改，单位是秒：ice 是冰面从无到有，rime 是霜长满，thaw 是打字后霜化开。 */
 (function () {
   const X = SIYI.bingxi, { pose, skate, stand, clamp, mix, smooth, TAU } = X;
-  const TIME = { freeze: 2.3, melt: 2.0 };
+  const TIME = { ice: 5, rime: 2.4, thaw: .9 };
 
   /* ---------- 人物 ---------- */
   const actor = o => Object.assign({ x: 0, y: 0, vx: 0, vy: 0, k: .45, z: 0, yo: 0, head: 1.2, yaw: 1.2, t: Math.random() * 9, ph: Math.random() * 6, seed: Math.random() * 6, wind: -.3, whirl: 0, pose: stand(0), rate: 13, dress: { robe: 'robe', trim: 'robe2' } }, o);
@@ -98,8 +98,6 @@
     *blades(a, T = 3) { a.coast = true; yield* span(a, T, (u, t) => { a.rate = 14; const s = Math.sin(t * 4), c = Math.cos(t * 4), m = skate(a.ph, .7); a.tp = m; m[11] = 12 + 8 * s; m[12] = 10 + 9 * c; m[13] = 6 + 16 * s; m[14] = 12 - 8 * s; m[15] = 10 - 9 * c; m[16] = 6 - 16 * s; }); },
     /* 弄幡：长幡立在手上，另一手平衡 */
     *banner(a, T = 3) { a.coast = true; yield* span(a, T, (u, t) => { const m = skate(a.ph, .7); a.tp = m; m[1] = 0; m[14] = 19; m[15] = 12; m[16] = -5 + Math.sin(t * 2.4) * 3; m[11] = -4; m[12] = 25; m[13] = 6; m[17] = -.25; }); },
-    /* 打腰鼓 */
-    *drumming(a, T = 3) { a.coast = true; yield* span(a, T, (u, t) => { const m = skate(a.ph, .8), s = Math.sin(t * 11); a.tp = m; a.rate = 20; m[11] = 15; m[12] = 3; m[13] = -6 + 15 * Math.max(0, s); m[14] = 15; m[15] = 3; m[16] = -6 + 15 * Math.max(0, -s); }); },
     /* 随便来一个动作 */
     *trick(a) {
       const r = Math.random();
@@ -112,91 +110,80 @@
   const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
   const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 
-  /* 一处冰面。
+  /* 首页的冰面。冰像薄雾一样一片一片地显出来，靠近输入框的地方略早，没有清楚的边，人随冰面一起渐渐现出。
      host   放画布的元素
-     box()  画布的位置（left、top）、大小（W、H），冰花从哪一点（sx、sy）铺开；放不下时返回 null
-     input  要结霜的输入框（可不写）
+     box()  画布的位置（left、top）、大小（W、H），从哪一点（sx、sy）开始；栏目没有显示时返回 null
      build(B)  布置场景，返回 { ground 画冰面, update 走一步, draw 画人物, over 画最上面一层 }
-     返回 { freeze 结冰, melt 化冰, fit 版面变了重新量, thaw(是否) 只化输入框上的霜 } */
-  function stage({ host, box, input, build }) {
-    const cv = document.createElement('canvas'), fr = document.createElement('canvas'), N = 4, FPS = 40;
-    cv.className = 'winter-ice'; fr.className = 'winter-frost'; for (const c of [cv, fr]) c.setAttribute('aria-hidden', 'true');
-    host.prepend(cv); if (input) input.parentNode.append(fr);
-    const g = cv.getContext('2d'), fg = fr.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let mode = 'off', raf = 0, last = 0, T = 0, fz = 0, ml = 0, B, P, sc, F, Mf, A, fw, fh, mask, rim, bg, buf, iw = 0, ih = 0, seen = true, ferns = [], drops = [], fq = 0, thawed = false;
+     返回 { freeze 结冰；已经结了的，按现在的版面重新量 } */
+  function stage({ host, box, build }) {
+    const cv = document.createElement('canvas'), N = 6, FPS = 40; cv.className = 'winter-ice'; cv.setAttribute('aria-hidden', 'true'); host.prepend(cv);
+    const g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let on = false, raf = 0, last = 0, T = 0, fz = 0, B, P, sc, F, A, fw, fh, mask, bg, buf, seen = true;
 
     function layout() {
       const b = box(); if (!b || b.W < 60 || b.H < 60) return false;
-      B = b; P = X.palette(); const dpr = Math.min(2, devicePixelRatio || 1);
-      const size = (c, l, t, w, h) => { c.width = w * dpr; c.height = h * dpr; c.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); };
-      size(cv, B.left, B.top, B.W, B.H);
-      if (input) { const i = input.getBoundingClientRect(), pr = input.parentNode.getBoundingClientRect(), bw = input.parentNode.clientLeft; iw = i.width; ih = i.height; size(fr, i.left - pr.left - bw, i.top - pr.top - bw, iw, ih + 26); ferns = X.ferns(iw, ih, 5); }
-      sc = build(B, P);
-      // 结冰、化冰的先后：每一小格何时冻上、何时化开
-      fw = Math.ceil(B.W / N); fh = Math.ceil(B.H / N); F = new Float32Array(fw * fh); Mf = new Float32Array(fw * fh); A = new Float32Array(fw * fh);
-      const far = Math.max(B.sx, B.W - B.sx, (B.H - B.sy) * 1.7);
-      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
-        const px = x * N, py = y * N, dx = px - B.sx, dy = (py - B.sy) * 1.7, d = Math.hypot(dx, dy) / far, an = Math.atan2(dy, dx), spike = Math.abs(noise(an * 9 + 20, d * 2) - .5) * 1.2 + Math.abs(noise(an * 31, d * 7) - .5) * .5;
-        F[y * fw + x] = clamp(d * .74 + spike * .26); Mf[y * fw + x] = clamp((noise(px / 105 + 3, py / 48) * .72 + noise(px / 34, py / 17 + 9) * .28 - .18) / .64);
-      }
-      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-      mask = mk(fw, fh); rim = mk(fw, fh); bg = mk(cv.width, cv.height); buf = mk(cv.width, cv.height); const c = bg.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); sc.ground(c, P); return true;
+      B = b; P = X.palette(); const dpr = Math.min(2, devicePixelRatio || 1), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+      cv.width = B.W * dpr; cv.height = B.H * dpr; cv.style.cssText = `left:${B.left}px;top:${B.top}px;width:${B.W}px;height:${B.H}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0); sc = build(B, P);
+      // 每一小格何时冻上：大片的、柔和的深浅，加上离输入框的远近
+      fw = Math.ceil(B.W / N) + 1; fh = Math.ceil(B.H / N) + 1; F = new Float32Array(fw * fh); A = new Float32Array(fw * fh); const far = Math.max(B.sx, B.W - B.sx);
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const px = x * N, py = y * N, d = Math.hypot(px - B.sx, (py - B.sy) * 1.3) / far; F[y * fw + x] = clamp(d * .5 + (noise(px / 230 + 3, py / 120) * .7 + noise(px / 90, py / 55 + 9) * .3) * .5); }
+      mask = mk(fw, fh); bg = mk(cv.width, cv.height); buf = mk(cv.width, cv.height); const c = bg.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); sc.ground(c, P); return true;
     }
-
-    /* 输入框上的霜。q 是霜的多少；化霜时水珠从框沿滴下来 */
-    function frost(q, wet, dt) {
-      if (!input) return; const w = iw, h = ih, c = P.frost; fg.clearRect(0, 0, w, h + 26);
-      if (q > 0) {
-        fg.save(); fg.beginPath(); fg.roundRect ? fg.roundRect(0, 0, w, h, B.radius ?? 6) : fg.rect(0, 0, w, h); fg.clip(); const e = 12 * q;
-        for (const [x0, y0, x1, y1] of [[0, 0, 0, e], [0, h, 0, h - e], [0, 0, e, 0], [w, 0, w - e * 3, 0]]) { const s = fg.createLinearGradient(x0, y0, x1, y1); s.addColorStop(0, `rgba(${c},${.34 * q})`); s.addColorStop(1, `rgba(${c},0)`); fg.fillStyle = s; fg.fillRect(0, 0, w, h); }
-        fg.lineCap = 'round'; fg.strokeStyle = `rgba(${c},.62)`; for (const [a, b, x, y, lw, at] of ferns) { if (at > q * 1.35) continue; fg.lineWidth = lw; fg.beginPath(); fg.moveTo(a, b); fg.lineTo(x, y); fg.stroke(); }
-        fg.restore();
-      }
-      if (wet && Math.random() < dt * 16) drops.push({ x: 8 + Math.random() * (w - 16), y: h + 1, v: 0, r: 1.4 + Math.random() * 1.3, hang: .16 });
-      for (const d of drops) { if ((d.hang -= dt) < 0) { d.v += 230 * dt; d.y += d.v * dt; } const s = Math.min(1, d.v / 60); fg.globalAlpha = clamp((h + 26 - d.y) / 12); fg.fillStyle = `rgba(${c},.75)`; fg.beginPath(); fg.ellipse(d.x, d.y, d.r * (1 - s * .25), d.r * (1 + s * .7), 0, 0, TAU); fg.fill(); fg.globalAlpha = 1; }
-      drops = drops.filter(d => d.y < h + 26);
+    function field() {   // 眼下每一格的冰有多厚。SOFT 是从无到有的过渡带，越大越柔和
+      const SOFT = .6, f = fz * (1 + SOFT), a = mask.getContext('2d').createImageData(fw, fh); for (let i = 0; i < A.length; i++) a.data[i * 4 + 3] = 255 * (A[i] = smooth((f - F[i]) / SOFT)); mask.getContext('2d').putImageData(a, 0, 0);
     }
-
-    function field() {   // 眼下每一格的冰有多厚
-      const a = mask.getContext('2d').createImageData(fw, fh), b = rim.getContext('2d').createImageData(fw, fh), f = fz * 1.16, m = ml * 1.24, col = (ml > 0 ? P.frost : P.rim).split(',');
-      for (let i = 0; i < A.length; i++) {
-        const u = fz >= 1 ? 1 : clamp((f - F[i]) / .1), v = ml <= 0 ? 1 : smooth((Mf[i] + .1 - m) / .17 + .5), q = A[i] = Math.min(u, v), e = 4 * q * (1 - q); a.data[i * 4 + 3] = q * 255;
-        b.data[i * 4] = +col[0]; b.data[i * 4 + 1] = +col[1]; b.data[i * 4 + 2] = +col[2]; b.data[i * 4 + 3] = e * (ml > 0 ? 95 : 200);
-      }
-      mask.getContext('2d').putImageData(a, 0, 0); rim.getContext('2d').putImageData(b, 0, 0);
-    }
-    const solid = () => fz >= 1 && ml <= 0, thick = (x, y) => solid() ? 1 : A[clamp(Math.floor(y / N), 0, fh - 1) * fw + clamp(Math.floor(x / N), 0, fw - 1)];
+    const thick = (x, y) => fz >= 1 ? 1 : A[clamp(Math.floor(y / N), 0, fh - 1) * fw + clamp(Math.floor(x / N), 0, fw - 1)];
 
     function paint() {
       const { W, H } = B; g.clearRect(0, 0, W, H);
-      if (solid()) g.drawImage(bg, 0, 0, W, H);
-      else {
-        field(); const c = buf.getContext('2d'), q = buf.width / W; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-        for (const [top, under] of [[bg, mask], [rim, bg]]) { c.globalCompositeOperation = 'copy'; top === bg ? c.drawImage(bg, 0, 0) : c.drawImage(top, 0, 0, fw * N * q, fh * N * q); c.globalCompositeOperation = 'destination-in'; under === bg ? c.drawImage(bg, 0, 0) : c.drawImage(under, 0, 0, fw * N * q, fh * N * q); g.drawImage(buf, 0, 0, W, H); }
-      }
+      if (fz >= 1) g.drawImage(bg, 0, 0, W, H);
+      else { field(); const c = buf.getContext('2d'), q = buf.width / W; c.globalCompositeOperation = 'copy'; c.drawImage(bg, 0, 0); c.globalCompositeOperation = 'destination-in'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(mask, -N * q / 2, -N * q / 2, fw * N * q, fh * N * q); g.drawImage(buf, 0, 0, W, H); }
       const list = []; sc.draw((y, fn, x, own) => list.push([y, fn, x, own]), g, P, T);
-      for (const [, fn, x, own] of list.sort((a, b) => a[0] - b[0])) { const q = thick(x, own); if (q <= .02) continue; g.globalAlpha = q; fn(); g.globalAlpha = 1; }
-      if (sc.over) sc.over(g, P, T);
-    }
-    function advance(dt) {
-      T += dt; if (fz < 1 && mode === 'on') fz = Math.min(1, fz + dt / (B.freeze || TIME.freeze)); if (mode === 'melt') ml = Math.min(1, ml + dt / (B.melt || TIME.melt));
-      sc.update(dt, T, { leaving: mode === 'melt' });
-      const want = mode === 'on' && !thawed ? smooth(fz * 1.25) : 0, was = fq; fq += clamp(want - fq, -dt / .9, dt / 1.4); if (fq !== was || drops.length || want < was) frost(fq, fq < was, dt);
+      for (const [, fn, x, own] of list.sort((a, b) => a[0] - b[0])) { const q = smooth((thick(x, own) - .45) / .55); if (q <= .02) continue;   // 冰结得差不多了，人才现出来
+        g.globalAlpha = q; fn(); g.globalAlpha = 1; }
+      if (sc.over && fz >= 1) sc.over(g, P, T);
     }
     function step(now) {
       raf = 0; if (now - last < 1000 / FPS - 3) { raf = requestAnimationFrame(step); return; }
-      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; advance(dt); paint();
-      if (mode === 'melt' && ml >= 1 && !drops.length) { mode = 'off'; g.clearRect(0, 0, B.W, B.H); if (input) fg.clearRect(0, 0, iw, ih + 26); return; }
-      if (seen) raf = requestAnimationFrame(step);
+      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; T += dt; fz = Math.min(1, fz + dt / TIME.ice); sc.update(dt, T); paint(); if (seen) raf = requestAnimationFrame(step);
     }
-    const run = () => { if (!raf && seen && mode !== 'off' && !calm.matches) { last = performance.now(); raf = requestAnimationFrame(step); } };
-    const still = () => { fz = 1; for (let i = 0; i < 90; i++) sc.update(.03, i * .03, {}); paint(); frost(thawed ? 0 : 1, false, 0); };   // 读者设了“减少动态效果”：只画一幅静止的画
-    function freeze() { if (mode === 'on') return fit(); if (!layout()) return; mode = 'on'; fz = ml = T = fq = 0; drops = []; calm.matches ? still() : run(); }
-    function melt() { if (mode !== 'on') return; if (calm.matches) { mode = 'off'; g.clearRect(0, 0, B.W, B.H); if (input) fg.clearRect(0, 0, iw, ih + 26); return; } mode = 'melt'; run(); }
-    function fit() { if (mode !== 'on') return; const b = box(); if (!b) return melt(); if (['left', 'top', 'W', 'H'].every(k => Math.abs(b[k] - B[k]) < 2) && X.palette() === P) return; if (layout()) { fz = 1; calm.matches ? still() : (frost(fq, false, 0), paint(), run()); } }
-    let rw = 0; const later = () => { clearTimeout(rw); rw = setTimeout(fit, 160); }; addEventListener('resize', later); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', later); new ResizeObserver(later).observe(host);
-    new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; run(); }).observe(cv);
-    return { freeze, melt, fit, thaw(on) { if (thawed === on) return; thawed = on; if (calm.matches && mode === 'on') frost(on ? 0 : 1, false, 0); }, get mode() { return mode; }, get scene() { return sc; }, _sim(s) { cancelAnimationFrame(raf); raf = 1; fz = 1; fq = 1; for (let i = 0; i < s / .033; i++) advance(.033); paint(); frost(thawed ? 0 : 1, false, 0); } };
+    const run = () => { if (on && seen && !raf && !calm.matches) { last = performance.now(); raf = requestAnimationFrame(step); } };
+    const still = () => { fz = 1; for (let i = 0; i < 90; i++) sc.update(.03, i * .03); paint(); };   // 读者设了“减少动态效果”：只画一幅静止的画
+    function freeze() {
+      if (!on) { if (!layout()) return; on = true; fz = T = 0; calm.matches ? still() : run(); return; }
+      const b = box(); if (!b || ['left', 'top', 'W', 'H'].every(k => Math.abs(b[k] - B[k]) < 2) && X.palette() === P) return; if (layout()) calm.matches ? still() : (paint(), run());
+    }
+    let rw = 0; const later = () => { clearTimeout(rw); rw = setTimeout(() => { if (on) freeze(); }, 160); }; addEventListener('resize', later); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', later); new ResizeObserver(later).observe(host);
+    new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; run(); }).observe(cv); return { freeze };
+  }
+
+  /* 输入框上的霜。框里空着时，霜花从四边慢慢长出来；一打字就化开，水珠从框沿滴下。
+     radius 是输入框的圆角。返回 { sync }：用程序改了框里的字以后，叫它看一眼 */
+  function rime(input, radius) {
+    const cv = document.createElement('canvas'), DROP = 26; cv.className = 'winter-frost'; cv.setAttribute('aria-hidden', 'true'); input.parentNode.append(cv);
+    const g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let w = 0, h = 0, P, lines = [], q = 0, drops = [], raf = 0, last = 0;
+    function layout() {
+      const i = input.getBoundingClientRect(), p = input.parentNode, o = p.getBoundingClientRect(); if (!i.width) return false; w = i.width; h = i.height; P = X.palette(); lines = ferns(w, h, 5);
+      const r = Math.min(2, devicePixelRatio || 1); cv.width = w * r; cv.height = (h + DROP) * r; cv.style.cssText = `left:${i.left - o.left - p.clientLeft}px;top:${i.top - o.top - p.clientTop}px;width:${w}px;height:${h + DROP}px`; g.setTransform(r, 0, 0, r, 0, 0); return true;
+    }
+    function paint() {
+      const c = P.frost; g.clearRect(0, 0, w, h + DROP);
+      if (q > 0) {
+        g.save(); g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, h, radius) : g.rect(0, 0, w, h); g.clip(); const e = 12 * q;
+        for (const [x0, y0, x1, y1] of [[0, 0, 0, e], [0, h, 0, h - e], [0, 0, e, 0], [w, 0, w - e * 3, 0]]) { const s = g.createLinearGradient(x0, y0, x1, y1); s.addColorStop(0, `rgba(${c},${.34 * q})`); s.addColorStop(1, `rgba(${c},0)`); g.fillStyle = s; g.fillRect(0, 0, w, h); }
+        g.lineCap = 'round'; for (const [a, b, x, y, lw, at] of lines) { const v = clamp((q * 1.5 - at) / .15); if (v <= 0) continue; g.strokeStyle = `rgba(${c},${.62 * v})`; g.lineWidth = lw; g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); } g.restore();
+      }
+      for (const d of drops) { const s = Math.min(1, d.v / 60); g.globalAlpha = clamp((h + DROP - d.y) / 12); g.fillStyle = `rgba(${c},.75)`; g.beginPath(); g.ellipse(d.x, d.y, d.r * (1 - s * .25), d.r * (1 + s * .7), 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    }
+    const goal = () => input.value.trim() ? 0 : 1;
+    function step(now) {
+      raf = 0; const dt = Math.min(.05, (now - last) / 1000 || 0), to = goal(); last = now; q = to ? Math.min(1, q + dt / TIME.rime) : Math.max(0, q - dt / TIME.thaw);
+      if (!to && q > 0 && Math.random() < dt * 16) drops.push({ x: 8 + Math.random() * (w - 16), y: h + 1, v: 0, r: 1.4 + Math.random() * 1.3, hang: .16 });
+      for (const d of drops) if ((d.hang -= dt) < 0) { d.v += 230 * dt; d.y += d.v * dt; } drops = drops.filter(d => d.y < h + DROP);
+      paint(); if (q !== to || drops.length) raf = requestAnimationFrame(step);
+    }
+    function sync() { if (!w && !layout()) return; if (calm.matches) { q = goal(); paint(); } else if (!raf && (q !== goal() || drops.length)) { last = performance.now(); raf = requestAnimationFrame(step); } }
+    const again = () => { const i = input.getBoundingClientRect(); if (!i.width) return; if (Math.abs(i.width - w) > 1 || Math.abs(i.height - h) > 1 || X.palette() !== P) { layout(); paint(); } sync(); };
+    input.addEventListener('input', sync); new ResizeObserver(again).observe(input); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again); again(); return { sync };
   }
 
   /* 霜花：从四边往里长，主枝两侧斜出小枝。返回一条条短线 [x0, y0, x1, y1, 粗细, 先后] */
@@ -214,5 +201,5 @@
       if (l > 1.4 && (!dep || i % 2) && !(len > 24 && i % 3)) for (const s of [-1, 1]) dep || l < 4 ? out.push([px, py, px + Math.cos(a + s * .95) * l, py + Math.sin(a + s * .95) * l, .5, at + u * .4 + .06]) : fern(out, r, px, py, a + s * .95, l, at + u * .4 + .05, 1);
     }
   }
-  Object.assign(X, { actor, live, M, DEPTH, stage, ferns });
+  Object.assign(X, { actor, live, M, DEPTH, stage, rime });
 })();
