@@ -38,7 +38,7 @@
       const me = ++run; playing = true;
       for (let i = 0; me === run; i++) {
         if (!out.offsetParent) { await sleep(1000); i--; continue; }   // 不在首页时等着
-        const words = TRY[cur.id][3] || [TRY[cur.id][2]];
+        const words = (SIYI.winter && SIYI.winter.words(cur.id)) || TRY[cur.id][3] || [TRY[cur.id][2]];   // 冬天换成冬天的词，见 config/site.js 的 winter
         shown = words[i % words.length];
         const p = pieces(script(shown));
         // 词太长、右边这一块放不下时，把字缩小一些（竖写量高度，横写量宽度）

@@ -40,5 +40,18 @@ SIYI.config.site = {
   wipNote: '这一功能仍在开发中，转换规则还不完整，结果可能有误，请对照原文核实。',
 
   // 首页“新近文章”显示几篇
-  recentTexts: 6
+  recentTexts: 6,
+
+  // 冬天的装饰（js/winter/）：首页结冰、有人滑冰，多一个“冰嬉”栏目；词典页的输入框结冰；页头的网站名旁边有小人偷看。
+  // on 是总开关，false 就全年不出现；from、to 是哪天开始、哪天结束（月-日，可以跨年），现在是冬至到立春。
+  // peek 是页头偷看的小人，点他回到首页，false 就不出现。
+  // words 是这几天首页右边轮流写出的词，按语言写转写，网站自己转成原文；某种语言不写，就照旧用平常的词
+  winter: {
+    on: true, from: '12-22', to: '02-04', peek: true,
+    words: {
+      mnc: ['juhe', 'nimanggi', 'nisukū', 'nisumbi', 'tuweri'],
+      mn: ['mösön', 'časun', 'ebül', 'kiraγun'],
+      bo: ["'khyags pa", 'kha ba', 'dgun kha', 'gangs ri']
+    }
+  }
 };
