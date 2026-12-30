@@ -50,8 +50,7 @@
   }
 
   function listHtml(items) {
-    return `<ul class="tlist">${items.map(d => `<li><a href="${esc(SIYI.href('text-' + d.id))}"><span class="t">${esc(d.title || '未命名')}</span><span class="s">${esc(d.subtitle || '')}</span>
-      ${SIYI.chips(d)}</a></li>`).join('')}</ul>`;
+    return `<ul class="tlist">${items.map(d => `<li><a href="${esc(SIYI.href('text-' + d.id))}"><span class="t">${esc(d.title || '未命名')}</span><span class="s">${esc(d.subtitle || '')}</span></a></li>`).join('')}</ul>`;
   }
 
   function renderList() {
@@ -59,7 +58,7 @@
     const all = SIYI.texts;
     $('texts-count').textContent = all.length ? `共 ${all.length} 篇` : '';
     $('texts-groups').innerHTML = all.length
-      ? SIYI.groupByLang(all, '未分类').map(g => `<div class="group"><h3>${esc(g.name)} <span class="n">${g.items.length} 篇</span></h3>${listHtml(g.items)}</div>`).join('')
+      ? SIYI.groupByLang(all, '未分类').map(g => `<div class="group"><h3>${esc(g.name)}</h3>${listHtml(g.items)}</div>`).join('')
       : '<div class="empty-box">还没有文章。文章的登记方法见 content/texts.js 开头的说明。</div>';
   }
 

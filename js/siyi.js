@@ -24,6 +24,19 @@ var SIYI = globalThis.SIYI = {
   /* 一个语言标记（如 'mnc'，或直接写的 '汉文'）对应的显示名 */
   SIYI.langName = id => (SIYI.lang(id) || {}).name || id;
 
+  /* 编辑器以前一打开就载入示例，示例也被当作草稿存进了读者的浏览器。
+     现在不要示例了：草稿若还是那几段旧示例（开头和长度都相同），就当没有草稿。读者自己写的不受影响 */
+  const OLD_SAMPLES = [
+    ['manju i da sekiyen', 210],
+    ['mongγol-un niγuča tobčiyan', 238],
+    ['monggol-un nigucha tobchiyan', 244],
+    ['tshangs dbyangs rgya', 155],
+    ['hr kym kh', 80],
+    ['WYΓWR TNKRY KWNKWL YRLΓ', 58],
+    ['t¹b¹γč : b¹ud¹n¹', 105]
+  ];
+  SIYI.isOldSample = text => OLD_SAMPLES.some(([head, n]) => text.length === n && text.startsWith(head));
+
   /* 网址是不是站外的（以 http 开头）。站外链接在新标签页打开 */
   SIYI.isExternal = url => /^https?:/.test(url || '');
 

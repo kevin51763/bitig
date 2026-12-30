@@ -15,8 +15,6 @@
   /* 页头与页脚 */
   document.title = site.title;
   $('brand-name').textContent = site.title;
-  $('brand-seal').textContent = site.seal || '';
-  $('brand-seal').parentNode.hidden = !site.seal;
   const links = list => list.map(([h, t]) => `<a href="${esc(SIYI.href(h))}" data-nav="${esc(h)}">${esc(t)}</a>`).join('');
   $('nav').innerHTML = links(shown.map(l => ['tool-' + l.id, l.short || l.name]));
   // 资料库不放在页头：入口在留言管理页（admin.html）里，只告诉内部的人。网址照旧是 /materials（#materials）

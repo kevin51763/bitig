@@ -94,6 +94,8 @@ details.box .inner { padding: 0 1rem 1rem; display: flex; flex-direction: column
 .tri-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 .tri-grid .pane { display: flex; flex-direction: column; min-width: 0; }
 .tri-grid .pane-head > div:first-child { flex: 1 1 auto; }
+/* 只有原文一栏有“复制”按钮；三栏的标题行定成一样高 */
+.tri-grid .pane-head { min-height: 3.4rem; align-items: center; }
 .kb-box .kb-body { padding: 0 1rem 1rem; }
 @media (min-width: 1000px) {
   .tri-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }

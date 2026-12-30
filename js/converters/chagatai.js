@@ -41,8 +41,7 @@
       toScript, toLatin,
       WORD: { m: /[ء-ْٰ-ۓ‌]/, l: /[A-Za-zʾʿʼāčḥḫẕžšṣżṭẓġñẗ̀-ͯ~°'`^|]/ },
       UI: {
-        name: '察合台文', lang: 'chg', schemes: null, latinSub: '逐字母换写，可用 ASCII 简写',
-        sampleScript: 'هر کیم که وفا قیلسه وفا تاپقوسیدور\nهر کیم که جفا قیلسه جفا تاپقوسیدور\n\nتورکی تیل'
+        name: '察合台文', lang: 'chg', eg: 'twrky tyl'
       }
     };
   })();

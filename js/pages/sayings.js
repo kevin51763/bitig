@@ -14,7 +14,7 @@
         return { sc, lat: q.tr, small: tl };
       }
       const conv = SIYI.converters[q.lang];
-      if (q.sc) return { sc: q.sc, lat: q.tr || q.tl || '', small: conv && q.tr ? conv.toLatin(q.sc, 'sch') : '' };
+      if (q.sc) return { sc: q.sc, lat: q.tr || q.tl || '', small: conv && q.tr ? conv.toLatin(q.sc) : '' };
       if (conv && q.tl) return { sc: conv.toScript(q.tl), lat: q.tl };
     } catch (e) { /* 转换出错时只显示拉丁字母 */ }
     return { sc: '', lat: q.tr || q.tl || '' };

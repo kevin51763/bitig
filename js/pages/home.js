@@ -6,13 +6,13 @@
 
   /* “试一试”：选一种文字，输入转写，右边随即写出原文；按回车或点“查词典”，到那种文字的词典里查这个词。
      新来的人不用读说明，试一下就知道这个网站是做什么的。
-     每种文字一行：语言简写 → [查词用哪部词典, 那部词典的输入方式, 输入框里提示的例词, 空着时右边轮流写出的词]。
+     每种文字一行：语言简写 → [查词用哪部词典, 那部词典的输入方式, 输入框空着时右边轮流写出的词]。
      轮流写出的词用转写来写，网站自己转成原文；词组中间可以有空格，如 'möngke tngri'。
      只列出 config/languages.js 里有、且有转换规则（js/converters/）的文字 */
   const TRY = {
-    mnc: ['manhan', 'mnc', 'abka', ['baturu', 'mergen', 'janggin', 'niyalma', 'enduringge']],
-    mn: ['menghan', 'mn', 'bičig', ['mongγol', 'baγatur', 'činggis', 'sečen', 'möngke tngri']],
-    bo: ['tibetan', 'bo', 'bkra shis', ['bkra shis bde legs', 'thugs rje che', 'snying rje', 'dkon mchog', 'bod yig']]
+    mnc: ['manhan', 'mnc', ['baturu', 'mergen', 'janggin', 'niyalma', 'enduringge']],
+    mn: ['menghan', 'mn', ['mongγol', 'baγatur', 'činggis', 'sečen', 'möngke tngri']],
+    bo: ['tibetan', 'bo', ['bkra shis bde legs', 'thugs rje che', 'snying rje', 'dkon mchog', 'bod yig']]
   };
   function buildTry() {
     const langs = SIYI.languages.filter(l => TRY[l.id] && SIYI.converters[l.id] && !l.hidden && !l.wip);
@@ -33,12 +33,12 @@
     // 一个词拆成一笔一笔：藏文按字丛（上下叠在一起的算一个），满文、蒙古文按字母
     const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('bo', { granularity: 'grapheme' }) : null;
     const pieces = s => cur.id === 'bo' && seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
-    let run = 0, playing = false, shown = TRY[cur.id][2];   // shown：正在写的词，空着按回车就查它
+    let run = 0, playing = false, shown = TRY[cur.id][2][0];   // shown：正在写的词，空着按回车就查它
     async function play() {
       const me = ++run; playing = true;
       for (let i = 0; me === run; i++) {
         if (!out.offsetParent) { await sleep(1000); i--; continue; }   // 不在首页时等着
-        const words = (SIYI.winter && SIYI.winter.words(cur.id)) || TRY[cur.id][3] || [TRY[cur.id][2]];   // 冬天换成冬天的词，见 config/site.js 的 winter
+        const words = TRY[cur.id][2];
         shown = words[i % words.length];
         const p = pieces(script(shown));
         // 词太长、右边这一块放不下时，把字缩小一些（竖写量高度，横写量宽度）
@@ -90,8 +90,6 @@
       cur = l; SIYI.store.set('home-try-lang', l.id);
       stop();
       $('home-try-langs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === l.id)));
-      qEl.placeholder = `输入${l.name}转写，如 ${TRY[l.id][2]}；也可输入汉字`;
-      $('home-try-note').innerHTML = `整段文字的转写在<a href="${esc(SIYI.href('tool-' + l.id))}">${esc(l.name)}对照转写</a>里做。`;
       draw();
     }
     $('home-try-langs').innerHTML = langs.map(l => `<button type="button" class="btn" data-v="${esc(l.id)}">${esc(l.short || l.name)}</button>`).join('');

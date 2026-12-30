@@ -7,25 +7,20 @@
   <header class="top">
     <div><h1 id="mm-title">对照转写</h1><p class="tool-dicts" id="mm-dicts" hidden></p></div>
     <div class="toolbar">
-      <button class="btn" id="mm-sample" type="button">载入示例</button>
       <button class="btn" id="mm-clear" type="button">全部清空</button>
     </div>
   </header>
   <p class="wip-note" id="mm-wip" role="note" hidden></p>
   <div class="mm-ctl">
-    <span class="g" id="mm-scheme-g">拉丁转写
-      <span class="seg" id="mm-scheme"><button type="button" data-v="sch" aria-pressed="true">穆麟德夫</button><button type="button" data-v="simple" aria-pressed="false">简便</button></span></span>
-    <span class="g" id="mm-orient-g"><span id="mm-orient-lab">原文</span>
-      <span class="seg" id="mm-orient"><button type="button" data-v="vert" aria-pressed="true">竖排</button><button type="button" data-v="horiz" aria-pressed="false">横排</button></span></span>
     <label class="g">字号 <input type="range" id="mm-zoom" min="70" max="170" value="100"></label>
   </div>
   <div class="mm-grid">
     <div class="mm-col">
-      <div class="mm-col-head"><h2 id="mm-hm">原文</h2><span class="sub">可直接输入或粘贴</span><button class="btn" type="button" data-mmcopy="m">复制</button></div>
+      <div class="mm-col-head"><h2 id="mm-hm">原文</h2><button class="btn" id="mm-copy" type="button">复制</button></div>
       <div class="mm-pane m vert" id="mm-paneM"><div class="mm-bd"><div class="mm-bd-in"></div></div><textarea id="mm-taM" spellcheck="false" aria-label="原文"></textarea></div>
     </div>
     <div class="mm-col">
-      <div class="mm-col-head"><h2>拉丁转写</h2><span class="sub" id="mm-latsub"></span><button class="btn" type="button" data-mmcopy="l">复制</button></div>
+      <div class="mm-col-head"><h2>拉丁转写</h2></div>
       <div class="mm-pane l" id="mm-paneL"><div class="mm-bd"><div class="mm-bd-in"></div></div><textarea id="mm-taL" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="拉丁转写"></textarea></div>
     </div>
   </div>
@@ -37,7 +32,7 @@
   const CONV = SIYI.converters;
   /* m 指原文一栏，l 指拉丁转写一栏。
      L 是当前语言的转换规则，align 记着两栏里每个词的位置，用来点词对应高亮 */
-  let NAME = '', L = null, langKey = null, ta, pane, scheme = 'sch', align = [], active = null, started = false;
+  let NAME = '', L = null, langKey = null, ta, pane, align = [], active = null, started = false;
   const other = s => s === 'm' ? 'l' : 'm';
 
   /* 把文字切成“词”和“词之间的空白标点”两种片段 */
@@ -55,7 +50,7 @@
     const to = other(from), segs = segment(ta[from].value, from);
     let out = ''; align = [];
     for (const g of segs) {
-      const conv = from === 'm' ? L.toLatin(g.text, scheme) : L.toScript(g.text);
+      const conv = from === 'm' ? L.toLatin(g.text) : L.toScript(g.text);
       const a = { word: g.word }; a[from] = [g.s, g.e]; a[to] = [out.length, out.length + conv.length];
       align.push(a); out += conv;
     }
@@ -142,11 +137,8 @@
     for (const r of wordRects(side)) if (x >= r.l && x <= r.r && y >= r.t && y <= r.b) return r;
     return null;
   }
-  /* 第 i 个词的标准拉丁转写。右栏用的是“简便”写法时，从原文重新转一遍 */
-  function latinOf(i) {
-    const a = align[i];
-    return scheme === 'sch' ? ta.l.value.slice(a.l[0], a.l[1]) : L.toLatin(ta.m.value.slice(a.m[0], a.m[1]), 'sch');
-  }
+  /* 第 i 个词的拉丁转写 */
+  function latinOf(i) { const a = align[i]; return ta.l.value.slice(a.l[0], a.l[1]); }
   /* 第 i 个词前后连在一起的一串词（中间只隔空格，没有标点和换行），供查词组用 */
   function runAround(i) {
     const C = SIYI.gloss.config(langKey), words = [C.norm(latinOf(i))];
@@ -174,8 +166,8 @@
       html += res.word && res.word.text ? row(res.word, '')
         : `<div class="mm-tip-row none"><b>${esc(surface)}</b><span>词典里没有查到</span>` +
           (res.word && res.word.note ? `<span class="mm-tip-note">${esc(res.word.note)}</span>` : '') + '</div>';
-      html += canHover ? '<div class="mm-tip-foot">双击这个词，到词典里查</div>'
-        : '<div class="mm-tip-foot"><button type="button" class="mm-tip-go">到词典里查 ›</button></div>';
+      // 触屏上不能双击，留一个按钮；电脑上双击即查，不另写说明
+      if (!canHover) html += '<div class="mm-tip-foot"><button type="button" class="mm-tip-go">到词典里查 ›</button></div>';
       if (!tip) {
         tip = document.createElement('div'); tip.id = 'mm-tip'; tip.className = 'mm-tip'; tip.setAttribute('role', 'tooltip');
         document.body.appendChild(tip);
@@ -239,12 +231,10 @@
     window.addEventListener('scroll', hideTip, { passive: true });
     window.addEventListener('siyi-route', hideTip);
   }
-  function pressSeg(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
   /* 把一段文字放进某一栏（'l' 拉丁转写，'m' 原文），另一栏随之生成 */
   function load(side, text) {
     ta[side].value = text; sync(side); ta.m.scrollLeft = 0; ta.l.scrollTop = 0; active = null; fit('m'); fit('l'); repaint();
   }
-  const loadSample = () => L.UI.sampleScript ? load('m', L.UI.sampleScript) : load('l', L.UI.sample || '');
 
   function init() {
     ta = { m: $('mm-taM'), l: $('mm-taL') };
@@ -260,30 +250,21 @@
     document.addEventListener('selectionchange', () => {
       const a = document.activeElement; if (a === ta.m) highlight('m'); else if (a === ta.l) highlight('l');
     });
-    document.querySelectorAll('#mm-scheme button').forEach(b => b.addEventListener('click', () => {
-      scheme = b.dataset.v; pressSeg('mm-scheme', scheme); sync('m'); fit('l');
-      if (active) active.side === 'm' ? highlight('m') : (active = { side: 'm', idx: active.idx }, repaint()); else repaint();
-    }));
-    document.querySelectorAll('#mm-orient button').forEach(b => b.addEventListener('click', () => {
-      pressSeg('mm-orient', b.dataset.v); pane.m.classList.toggle('vert', b.dataset.v === 'vert');
-      ta.m.scrollLeft = 0; ta.m.scrollTop = 0; fit('m'); repaint();
-    }));
     $('mm-zoom').addEventListener('input', e => {
       const z = e.target.value / 100;
       document.documentElement.style.setProperty('--mm-ms', (34 * z) + 'px');
       document.documentElement.style.setProperty('--mm-ls', (21 * z) + 'px');
       fit('m'); fit('l'); repaint();
     });
-    $('mm-sample').addEventListener('click', loadSample);
     $('mm-clear').addEventListener('click', () => { ta.m.value = ''; ta.l.value = ''; align = []; active = null; repaint(); saveDraft(); ta.m.focus(); });
     const msg = $('mm-msg');
-    document.querySelectorAll('[data-mmcopy]').forEach(b => b.addEventListener('click', async () => {
-      const t = ta[b.dataset.mmcopy].value; if (!t.trim()) { msg.textContent = '这一栏还是空的。'; return; }
+    $('mm-copy').addEventListener('click', async () => {
+      const t = ta.m.value; if (!t.trim()) { msg.textContent = '这一栏还是空的。'; return; }
       let ok = false;
-      try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { ta[b.dataset.mmcopy].select(); }
-      msg.textContent = ok ? (b.dataset.mmcopy === 'm' ? NAME + '已复制。' : '拉丁转写已复制。') : '已选中，请按 Ctrl+C 或 ⌘C 复制。';
+      try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { ta.m.select(); }
+      msg.textContent = ok ? NAME + '已复制。' : '已选中，请按 Ctrl+C 或 ⌘C 复制。';
       setTimeout(() => msg.textContent = '', 2200);
-    }));
+    });
     initGloss();
     if (window.innerWidth < 600) { $('mm-zoom').value = 85; $('mm-zoom').dispatchEvent(new Event('input')); }
     if (document.fonts) document.fonts.ready.then(() => { if (L) { fit('m'); fit('l'); repaint(); } });
@@ -300,26 +281,21 @@
     NAME = lg.name || key;
     $('mm-title').textContent = NAME + '对照转写';
     $('mm-hm').textContent = NAME;
-    $('mm-orient-lab').textContent = NAME;
-    $('mm-latsub').textContent = u.latinSub || '';
     SIYI.dictLine($('mm-dicts'), key);
     SIYI.wipLine($('mm-wip'), key);
-    if (u.schemes) document.querySelectorAll('#mm-scheme button').forEach((b, i) => { b.textContent = u.schemes[i]; });
     ta.m.setAttribute('lang', u.lang || key); ta.m.setAttribute('aria-label', NAME);
-    scheme = 'sch'; pressSeg('mm-scheme', 'sch');
-    $('mm-scheme-g').hidden = !u.schemes;
-    $('mm-orient-g').hidden = !lg.vertical;
+    // 两个输入框空着时的浅色例词，由同一个 eg 生成
+    ta.l.placeholder = u.eg || ''; ta.m.placeholder = L.toScript(u.eg || '');
     pane.m.style.fontFamily = lg.font || '';
     document.documentElement.style.setProperty('--mm-font', lg.font || 'inherit');
     pane.m.style.setProperty('--mm-scale', lg.scale || 1);
     pane.m.style.lineHeight = lg.lineHeight || '';
-    pane.m.classList.toggle('vert', !!lg.vertical); pressSeg('mm-orient', 'vert');
+    pane.m.classList.toggle('vert', !!lg.vertical);
     ta.m.dir = lg.dir || 'ltr'; pane.m.querySelector('.mm-bd-in').dir = lg.dir || 'ltr';
     ta.m.scrollLeft = 0; ta.m.scrollTop = 0;
     const draft = store.get('mm-draft-' + key);
     requestAnimationFrame(() => {
-      if (draft !== null && draft.trim()) load('l', draft);
-      else loadSample();
+      load('l', draft === null || SIYI.isOldSample(draft) ? '' : draft);
     });
   }
 

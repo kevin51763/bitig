@@ -6,9 +6,9 @@
 .mm-ctl input[type=range] { accent-color: var(--lapis); width: 110px; }
 .mm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .mm-col { display: flex; flex-direction: column; min-width: 0; }
-.mm-col-head { display: flex; align-items: baseline; gap: .75rem; padding: 0 2px .45rem; }
+/* 只有原文一栏有“复制”按钮；两栏的标题行定成一样高，下面的框才对得齐 */
+.mm-col-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.5rem; padding: 0 2px .45rem; }
 .mm-col-head h2 { margin: 0; font-size: 1rem; }
-.mm-col-head .sub { font-size: .8rem; color: var(--ink-soft); margin-right: auto; }
 .mm-pane { position: relative; height: max(26rem, calc(100vh - 21rem)); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .mm-pane:focus-within { border-color: var(--lapis); box-shadow: 0 0 0 1px var(--lapis); }
 .mm-pane textarea, .mm-pane .mm-bd-in { margin: 0; border: 0; padding: 22px 24px; font-size: inherit; line-height: inherit; letter-spacing: 0; word-spacing: normal;
@@ -27,7 +27,7 @@
 /* 悬停释义的浮窗（js/editors/two-pane.js 的 showTip）。电脑上鼠标穿过它，不挡住下面的字；
    触屏上可以点里面的“到词典里查” */
 .mm-tip { position: fixed; z-index: 30; max-width: min(26rem, calc(100vw - 16px)); padding: .5rem .7rem; pointer-events: none;
-  background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); border-left: 3px solid var(--lapis); border-radius: 5px;
+  background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .16); font-family: var(--f-zh); font-size: .9rem; line-height: 1.5; }
 .mm-tip.touch { pointer-events: auto; }
 .mm-tip-row { display: flex; flex-wrap: wrap; gap: 0 .6rem; align-items: baseline; }

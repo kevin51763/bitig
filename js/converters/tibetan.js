@@ -155,8 +155,7 @@
       toScript, toLatin,
       WORD: { m: /[ཀ-ྼ]/, l: /[A-Za-z'+.\-]/ },
       UI: {
-        name: '藏文', lang: 'bo', schemes: null, latinSub: '威利转写（Wylie / EWTS）',
-        sample: 'tshangs dbyangs rgya mtsho\'i mgul glu/\n\nshar phyogs ri bo\'i rtse nas/\ndkar gsal zla ba shar byung/\nma skyes a ma\'i zhal ras/\nyid la \'khor \'khor byas byung/'
+        name: '藏文', lang: 'bo', eg: 'bod yig'
       }
     };
   })();

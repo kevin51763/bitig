@@ -5,7 +5,7 @@
        网址后面加 ?lang=en 或 ?lang=zh 也能指定，效果和点按钮一样。
      · 选中文时不下载对照表，这个文件也什么都不做。
      · 加了新的中文界面文字，想让它有英文：在 config/en.js 里加一行。
-     · 某一块不想被翻译：给那个元素加上 data-keep（词典的释义和例词已经不翻译，见下面的 KEEP）。
+     · 某一块不想被翻译：给那个元素加上 data-keep（词典的释义已经不翻译，见下面的 KEEP）。
    这个文件要排在 js/siyi.js 之后、别的文件之前。 */
 (function () {
   const KEY = 'bitig-lang';
@@ -43,7 +43,7 @@
 
   const HAN = /[　-〿㐀-鿿＀-￯“”‘’·…]/;   // 含汉字或中文标点的才去查表
   const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-label'];
-  const KEEP = '[data-keep], .dx-def, .dx-ex, .dx-eg, script, style, textarea';   // 这些里面是内容，不翻译
+  const KEEP = '[data-keep], .dx-def, .dx-ex, script, style, textarea';   // 这些里面是内容，不翻译
 
   function t(s) {
     const T = SIYI.en;

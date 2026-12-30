@@ -9,9 +9,6 @@ SIYI.config.site = {
   // 改了这里，index.html 开头 <title> 和 og:title 里的同一句话也要跟着改（没有服务器的地方用的是那两处）
   tagline: '满文、蒙古文、藏文转写与词典',
 
-  // 页头左上角网站名旁边的竖排小印章：回鹘文写的 bitig（换写 pytyk）。手机上不显示；留空就没有印章
-  seal: '𐽼𐽶𐾀𐽶𐽷',
-
   // 词典里每个词条都有自己的网址（如 bitig.ink/dict/manhan/abka）。这一项决定让不让搜索引擎收录这些词条页：
   // false 不让（网页里注明 noindex），true 让。改成 true 等于把整部词典一页一页公开给搜索引擎，
   // 改之前请先确认词典数据的授权
@@ -41,17 +38,4 @@ SIYI.config.site = {
 
   // 首页“新近文章”显示几篇
   recentTexts: 6,
-
-  // 冬天的装饰（js/winter/）：首页结冰、有人滑冰，多一个“冰嬉”栏目；词典页的输入框结冰；页头的网站名旁边有小人偷看。
-  // on 是总开关，false 就全年不出现；from、to 是哪天开始、哪天结束（月-日，可以跨年），现在是冬至到立春。
-  // peek 是页头偷看的小人，点他回到首页，false 就不出现。
-  // words 是这几天首页右边轮流写出的词，按语言写转写，网站自己转成原文；某种语言不写，就照旧用平常的词
-  winter: {
-    on: true, from: '12-22', to: '02-04', peek: true,
-    words: {
-      mnc: ['juhe', 'nimanggi', 'nisukū', 'nisumbi', 'tuweri'],
-      mn: ['mösön', 'časun', 'ebül', 'kiraγun'],
-      bo: ["'khyags pa", 'kha ba', 'dgun kha', 'gangs ri']
-    }
-  }
 };

@@ -8,15 +8,12 @@
       <p class="tool-dicts" id="tri-dicts" hidden></p>
     </div>
     <div class="toolbar">
-      <button class="btn" id="btn-sample" type="button">载入示例</button>
       <button class="btn" id="btn-clear" type="button">清空</button>
     </div>
   </header>
   <p class="wip-note" id="tri-wip" role="note" hidden></p>
 
   <div class="mm-ctl tri-ctl">
-    <span class="g" id="tri-orient-g"><span id="tri-orient-lab">回鹘文</span>
-      <span class="seg" id="tri-orient"><button type="button" data-v="vert" aria-pressed="true">竖排</button><button type="button" data-v="horiz" aria-pressed="false">横排</button></span></span>
     <label class="g">字号 <input type="range" id="tri-zoom" min="70" max="170" value="100"></label>
   </div>
 
@@ -42,7 +39,6 @@
       <div>
         <h2>换写</h2>
       </div>
-      <div class="tools"><button class="btn" type="button" data-copy="tl">复制</button></div>
     </div>
     <div class="field lat">
       <div class="backdrop" aria-hidden="true"><div class="bd-inner" id="bd-tl"></div></div>
@@ -57,7 +53,6 @@
       <div>
         <h2>转写</h2>
       </div>
-      <div class="tools"><button class="btn" type="button" data-copy="tr">复制</button></div>
     </div>
     <div class="field lat">
       <div class="backdrop" aria-hidden="true"><div class="bd-inner" id="bd-tr"></div></div>
@@ -95,22 +90,19 @@
     ug: { draft: 'ougr-draft-v1' },
     rn: { draft: 'ougr-draft-rn-v1' }
   };
-  /* “载入示例”给出的换写 */
-  const SAMPLES = {
-    ug: { text: 'wyγwr tnkry kwnkwl yrlγ\npylyk kʾlmʾδwk\npyr ʾyky ʾwyc twyrt' },
-    rn: { text: 't¹b¹γč : b¹ud¹n¹ : s¹b¹i : s¹üčig : γis¹i : y²imšq : r²ms²\nt²ŋr²id²a : b¹ul¹mš : t²ür²kͦ : b²il²ga : qγn¹' }
-  };
+  /* 三个输入框空着时的浅色例词，写换写；原文和转写由它生成 */
+  const EG = { ug: 'ʾWYΓWR PYTYK', rn: 't²ür²kͦ : b¹ud¹n¹' };
   /* 两种文字各自的界面文字：栏名、字母键的说明、换写和转写栏下面的补充字母 */
   const UI = {
     ug: { title: '回鹘文', lang: 'und-Ougr', aria: '回鹘文',
-      kbLabel: '在回鹘文栏里，拉丁键直接打出回鹘文字母（a→ʾ，S→š，数字 1–4 打附加点）',
-      kb1: '字母（按字母表顺序，左上角是对应的拉丁键）', kb2: '附加点与标点',
+      kbLabel: '用拉丁键输入回鹘文',
+      kb1: '字母', kb2: '附加点与标点',
       tlPal: ['ʾ', 'B', 'Γ', 'Q', 'X', 'Δ', 'Š', 'Ž', 'C', '̇', '̈', '̣', '̤', '|', '‖', ':', '⁘'],
       trPal: ['ä', 'ï', 'ö', 'ü', 'γ', 'q', 'ŋ', 'ñ', 'č', 'š', 'ž', 'ā', 'ī', 'ū'],
       unk: '元音请用 ʾ、W、Y 表示。' },
     rn: { title: '如尼文', lang: 'und-Orkh', aria: '鄂尔浑如尼文',
-      kbLabel: '在如尼文栏里，拉丁键直接打出如尼文字母（b→b¹，B→b²，u→o/u，U→ö/ü，数字打音节字母，: 打隔词号）',
-      kb1: '字母（按 Tekin 字母表的顺序，左上角是对应的拉丁键）', kb2: '隔词号',
+      kbLabel: '用拉丁键输入如尼文',
+      kb1: '字母', kb2: '隔词号',
       tlPal: ['¹', '²', 'γ', 'g', 'q', 'k', 'qͦ', 'kͦ', 'qͥ', 'i͟č', 'n͟č', 'n͟t', 'l͟t', 'a͟š', 'b͟a͟š', 'ŋ', 'ń', 'č', 'š', ':'],
       trPal: ['ä', 'ï', 'ö', 'ü', 'γ', 'q', 'ŋ', 'ń', 'č', 'š', 'ā', 'ī', 'ū'],
       unk: '元音请用 a、i、u、ü 表示，辅音加 ¹ 或 ²。' }
@@ -297,17 +289,13 @@
   });
   $('kb-map').addEventListener('change', e => { kbOn = e.target.checked; });
 
-  // ---------- 竖排横排（只有回鹘文，默认竖排）和字号 ----------
+  // ---------- 竖排（只有回鹘文；浏览器太旧、不支持竖排时横排）和字号 ----------
   const canVert = !!(window.CSS && CSS.supports('writing-mode', 'sideways-lr'));
   function setVert(on) {
     fieldSc.classList.toggle('vertical', on);
-    document.querySelectorAll('#tri-orient button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'vert') === on)));
     TA.sc.scrollTop = 0; TA.sc.scrollLeft = 0;
     renderPane('sc');
   }
-  document.querySelectorAll('#tri-orient button').forEach(b => b.addEventListener('click', () => {
-    const on = b.dataset.v === 'vert'; store.set('ougr-vert', on ? '1' : '0'); setVert(on);
-  }));
   $('tri-zoom').addEventListener('input', e => {
     $('v-tri').style.setProperty('--tri-z', e.target.value / 100);
     PANES.forEach(renderPane);
@@ -335,7 +323,7 @@
   });
   new ResizeObserver(() => PANES.forEach(follow)).observe(document.body);
 
-  // ---------- 复制、载入示例、清空 ----------
+  // ---------- 复制、清空 ----------
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
     const t = TA[b.dataset.copy];
     const fallback = () => { t.focus(); t.select(); say('已选中全部文字，请按 Ctrl+C 或 ⌘C 复制'); };
@@ -347,7 +335,6 @@
     sync('tl');
     active = new Set(); renderAll(null);
   }
-  $('btn-sample').addEventListener('click', () => load(SAMPLES[mode].text));
   $('btn-clear').addEventListener('click', () => { load(''); TA.sc.focus(); });
 
   // ---------- 在回鹘文和如尼文之间切换 ----------
@@ -358,13 +345,12 @@
     $('sc-title').textContent = u.title;
     TA.sc.setAttribute('lang', u.lang); TA.sc.setAttribute('aria-label', u.aria);
     fieldSc.classList.toggle('rn', m === 'rn');
-    $('tri-orient-lab').textContent = u.title;
-    $('tri-orient-g').hidden = !(canVert && m === 'ug');
-    setVert(canVert && m === 'ug' && store.get('ougr-vert') !== '0');
+    setVert(canVert && m === 'ug');
+    TA.tl.placeholder = EG[m]; TA.sc.placeholder = scText(EG[m]); TA.tr.placeholder = trText(EG[m]);
     buildKeys();
     TA.sc.dataset.touched = ''; TA.tl.dataset.touched = ''; TA.tr.dataset.touched = '';
     const draft = store.get(KEYS[m].draft);
-    load(draft !== null && draft.trim() !== '' ? draft : SAMPLES[m].text);
+    load(draft === null || SIYI.isOldSample(draft) ? '' : draft);
   }
   // ---------- 入口：由 js/router.js 调用 ----------
   let started = false;
