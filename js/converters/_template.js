@@ -22,17 +22,15 @@
       }
       return out;
     },
-    /* 原文 → 拉丁转写。scheme 是上方“拉丁转写”的选择：'sch' 或 'simple'（没有设 schemes 时总是 'sch'） */
-    toLatin(script, scheme) {
+    /* 原文 → 拉丁转写 */
+    toLatin(script) {
       return Array.from(script).map(c => S2L.get(c) ?? c).join('');
     },
     /* 哪些字符算词的一部分，用于点词对应：m 是原文一侧，l 是拉丁一侧 */
     WORD: { m: /[\p{L}\p{M}]/u, l: /[A-Za-z'\-]/ },
     UI: {
       lang: 'xx',                 // 原文输入框的语言标记
-      schemes: null,              // 两种拉丁写法时写 ['学术', '简便']，否则 null
-      latinSub: '说明拉丁一栏的写法',
-      sample: 'a b sh'            // “载入示例”给出的拉丁文字；或改写 sampleScript: '原文'
+      eg: 'a sh'                  // 两个输入框空着时的浅色例词，写一两个词的拉丁转写；原文由上面的 toScript 生成
     }
   };
 })();

@@ -1,4 +1,4 @@
-/* 传统蒙古文 ↔ 拉丁转写（学术转写与简便写法）。
+/* 传统蒙古文 ↔ 学术转写（输入时也可以用 sh、ch、gh 等简便写法）。
    两栏编辑器（js/editors/two-pane.js）通用的转换接口，写法见 js/converters/_template.js。 */
 (function () {
   const NNBSP = ' ', MVS = '᠎';
@@ -27,17 +27,17 @@
       }
       return out;
     }
-    const R = { 'ᠠ': ['a', 'a'], 'ᠡ': ['e', 'e'], 'ᠢ': ['i', 'i'], 'ᠣ': ['o', 'o'], 'ᠤ': ['u', 'u'], 'ᠥ': ['ö', 'ö'], 'ᠦ': ['ü', 'ü'], 'ᠧ': ['ē', 'ē'],
-      'ᠨ': ['n', 'n'], 'ᠩ': ['ng', 'ng'], 'ᠪ': ['b', 'b'], 'ᠫ': ['p', 'p'], 'ᠮ': ['m', 'm'], 'ᠯ': ['l', 'l'], 'ᠰ': ['s', 's'],
-      'ᠱ': ['š', 'sh'], 'ᠲ': ['t', 't'], 'ᠳ': ['d', 'd'], 'ᠴ': ['č', 'ch'], 'ᠵ': ['ǰ', 'j'], 'ᠶ': ['y', 'y'], 'ᠷ': ['r', 'r'],
-      'ᠸ': ['w', 'w'], 'ᠹ': ['f', 'f'], 'ᠺ': ['k', 'k'], 'ᠻ': ['kh', 'kh'], 'ᠼ': ['ts', 'ts'], 'ᠽ': ['z', 'z'], 'ᠾ': ['h', 'h'],
-      'ᠿ': ['zr', 'zr'], 'ᡀ': ['lh', 'lh'], 'ᡁ': ['zh', 'zh'], 'ᡂ': ['ch', 'ch'] };
+    const R = { 'ᠠ': 'a', 'ᠡ': 'e', 'ᠢ': 'i', 'ᠣ': 'o', 'ᠤ': 'u', 'ᠥ': 'ö', 'ᠦ': 'ü', 'ᠧ': 'ē',
+      'ᠨ': 'n', 'ᠩ': 'ng', 'ᠪ': 'b', 'ᠫ': 'p', 'ᠮ': 'm', 'ᠯ': 'l', 'ᠰ': 's',
+      'ᠱ': 'š', 'ᠲ': 't', 'ᠳ': 'd', 'ᠴ': 'č', 'ᠵ': 'ǰ', 'ᠶ': 'y', 'ᠷ': 'r',
+      'ᠸ': 'w', 'ᠹ': 'f', 'ᠺ': 'k', 'ᠻ': 'kh', 'ᠼ': 'ts', 'ᠽ': 'z', 'ᠾ': 'h',
+      'ᠿ': 'zr', 'ᡀ': 'lh', 'ᡁ': 'zh', 'ᡂ': 'ch' };
     const DROP = /[᠋-᠍᠏‌‍᠀]/g;
     const RPUNCT = { '᠁': '…', '᠂': ',', '᠃': '.', '᠄': ':', '᠅': '::', '᠈': ',', '᠉': '.' };
     const DIGRAPH = new Set(['ng', 'sh', 'ch', 'kh', 'gh', 'oe', 'ue']);
     const isLetter = c => c >= 'ᠠ' && c <= 'ᡂ';
-    function toLatin(src, scheme) {
-      const s = src.normalize('NFC').replace(DROP, ''); const k = scheme === 'simple' ? 1 : 0; let out = '', i = 0;
+    function toLatin(src) {
+      const s = src.normalize('NFC').replace(DROP, ''); let out = '', i = 0;
       while (i < s.length) {
         const c = s[i];
         if (isLetter(c)) {
@@ -45,9 +45,9 @@
           const w = s.slice(i, j), back = /[ᠠᠣᠤ]/.test(w); let lw = '';
           for (const ch of w) {
             let t;
-            if (ch === 'ᠬ') t = k ? 'h' : (back ? 'q' : 'k');
-            else if (ch === 'ᠭ') t = k ? 'g' : (back ? 'γ' : 'g');
-            else t = R[ch] ? R[ch][k] : ch;
+            if (ch === 'ᠬ') t = back ? 'q' : 'k';
+            else if (ch === 'ᠭ') t = back ? 'γ' : 'g';
+            else t = R[ch] || ch;
             if (lw && DIGRAPH.has(lw.slice(-1) + t[0])) lw += "'";
             lw += t;
           }
@@ -64,8 +64,7 @@
       toScript, toLatin,
       WORD: { m: /[᠐-᠙ᠠ-ᡂ᠋-᠏‌‍ ]/, l: /[0-9A-Za-zÖÜöüγɣČčǰŠšĒē'\-]/ },
       UI: {
-        name: '蒙古文', lang: 'mn-Mong', schemes: ['学术', '简便'], latinSub: '学术、简便两种写法都能输入',
-        sample: 'mongγol-un niγuča tobčiyan\n\nčinggis qaγan-u uγ iǰaγur.\ndegere tngri-eče ǰayaγatu töregsen börte čino-a aǰuγu.\ngergei inu γoo-a maral aǰuγu.\ntenggis getülǰü irebe.\nonon mören-ü terigün-e burqan qaldun-a nutuγlaǰu,\ntöregsen batačiqan aǰuγu.'
+        name: '蒙古文', lang: 'mn-Mong', eg: 'mongγol bičig'
       }
     };
   })();

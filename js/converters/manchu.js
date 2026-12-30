@@ -1,4 +1,4 @@
-/* 满文 ↔ 穆麟德夫转写（另有 v、x、z 代 ū、š、ž 的简便写法）。
+/* 满文 ↔ 穆麟德夫转写（输入时也可以用 v、x、z 代 ū、š、ž）。
    两栏编辑器（js/editors/two-pane.js）通用的转换接口，写法见 js/converters/_template.js。 */
 (function () {
   const NNBSP = ' ', MVS = '᠎';
@@ -29,24 +29,24 @@
     }
     const R = {
       'ᠠ': 'a', 'ᡝ': 'e', 'ᠡ': 'e', 'ᡳ': 'i', 'ᠢ': 'i', 'ᡞ': 'i', 'ᠣ': 'o', 'ᡠ': 'u', 'ᠤ': 'u',
-      'ᡡ': ['ū', 'v'], 'ᠨ': 'n', 'ᠩ': 'ng', 'ᡢ': 'ng', 'ᡴ': 'k', 'ᡣ': 'k', 'ᠬ': 'k', 'ᠺ': "k'",
+      'ᡡ': 'ū', 'ᠨ': 'n', 'ᠩ': 'ng', 'ᡢ': 'ng', 'ᡴ': 'k', 'ᡣ': 'k', 'ᠬ': 'k', 'ᠺ': "k'",
       'ᡤ': 'g', 'ᠭ': 'g', 'ᡬ': "g'", 'ᡥ': 'h', 'ᡭ': "h'", 'ᠪ': 'b', 'ᡦ': 'p', 'ᠫ': 'p',
-      'ᠰ': 's', 'ᡧ': ['š', 'x'], 'ᠱ': ['š', 'x'], 'ᡨ': 't', 'ᠲ': 't', 'ᡩ': 'd', 'ᠳ': 'd',
+      'ᠰ': 's', 'ᡧ': 'š', 'ᠱ': 'š', 'ᡨ': 't', 'ᠲ': 't', 'ᡩ': 'd', 'ᠳ': 'd',
       'ᠯ': 'l', 'ᠮ': 'm', 'ᠴ': 'c', 'ᡱ': "c'", 'ᠵ': 'j', 'ᡪ': 'j', 'ᡷ': 'j', 'ᠶ': 'y', 'ᡟ': 'y',
       'ᡵ': 'r', 'ᠷ': 'r', 'ᡶ': 'f', 'ᡫ': 'f', 'ᠹ': 'f', 'ᠸ': 'w', 'ᡮ': "ts'", 'ᡯ': 'dz',
-      'ᡰ': ['ž', 'z'], 'ᡲ': ['ž', 'z']};
+      'ᡰ': 'ž', 'ᡲ': 'ž'};
     const DROP = /[᠋-᠍᠏‌‍᠀]/g;
     const RPUNCT = { '᠁': '…', '᠂': ',', '᠃': '.', '᠄': ':', '᠅': '::', '᠈': ',', '᠉': '.' };
     const isLetter = c => c >= 'ᠠ' && c <= 'ᡸ';
-    function toLatin(src, scheme) {
-      const s = src.normalize('NFC').replace(DROP, ''); const k = scheme === 'simple' ? 1 : 0; let out = '', i = 0;
+    function toLatin(src) {
+      const s = src.normalize('NFC').replace(DROP, ''); let out = '', i = 0;
       while (i < s.length) {
         const c = s[i];
         if (isLetter(c)) {
           let j = i; while (j < s.length && isLetter(s[j])) j++;
           let lw = '';
           for (const ch of s.slice(i, j)) {
-            const r = R[ch]; const t = r === undefined ? ch : (Array.isArray(r) ? r[k] : r);
+            const r = R[ch]; const t = r === undefined ? ch : r;
             const last = lw.slice(-1);
             if ((last === 'n' && t[0] === 'g') || (last === 'd' && t[0] === 'z')) lw += '·';
             lw += t;
@@ -64,8 +64,7 @@
       toScript, toLatin,
       WORD: { m: /[᠐-᠙ᠠ-ᡸ᠋-᠏‌‍ ]/, l: /[0-9A-Za-zŪūŮůŠšŽž'·|\-]/ },
       UI: {
-        name: '满文', lang: 'mnc', schemes: ['穆麟德夫', '简便'], latinSub: 'ū、š、ž 也可以打 v、x、z',
-        sample: 'manju i da sekiyen\n\ngolmin šanggiyan alin den juwe tanggū ba, šurdeme minggan ba.\ntere alin i ninggu de tamun i gebungge omo bi, šurdeme jakūnju ba.\ntere alin ci tucikengge yalu, hūntung, aihu sere ilan giyang.'
+        name: '满文', lang: 'mnc', eg: 'manju bithe'
       }
     };
   })();

@@ -9,7 +9,7 @@
    每一项可以写：
      id        简写，只用英文字母、数字和连字符；网址是 bitig.ink/texts/简写。一旦公开就别再改，免得旧链接失效
      title     标题
-     subtitle  副标题或出处（可不写）
+     subtitle  出处，如书名、卷次（可不写）。目录里跟在标题后面，不要写成对内容的说明
      langs     归入哪些语言，写 config/languages.js 里的简写；不在那里的语言直接写中文名，如 '汉文'
      file      HTML 文件的路径
      added     加入的日期（可不写） */
@@ -17,7 +17,6 @@ SIYI.texts = [
   {
     id: 'yugong',
     title: '愚公移山',
-    subtitle: '传统蒙古文与满文逐词对照',
     langs: ['mnc', 'mn'],
     file: 'content/texts/yugong.html',
     added: '2026-10-20',

@@ -65,9 +65,6 @@
     '<p>结果中的转写一律用正式写法。查询时不分 q 与 k、γ 与 g，ö 与 o、ü 与 u 也可互通，š 与 s 则要分开打；' +
     '用 * 代替任意多个字母，? 代替一个字母。输入汉字则在释义中反查。点击词条空白处，左栏改显示该词条的原文。</p>';
 
-  var eg = function (words, inId) {
-    return words.map(function (w) { return '<span class="dx-eg' + (inId ? '' : ' zh') + '" data-q="' + w + '"' + (inId ? ' data-in="' + inId + '"' : '') + '>' + w + '</span>'; }).join('');
-  };
   var src = function (H, name, s) {
     return '<span class="dx-src">' + (name ? name + ' ' : '') + '页 ' + H.esc(s.page) + (s.hom ? ' <i>/' + H.esc(s.hom) + '</i>' : '') + '</span>';
   };
@@ -80,7 +77,7 @@
     return {
       id: 'manhan', tab: '满汉', title: '满汉词典', data: 'dict/data/manhan', ver: VER, source: '栗林均词典', sourceUrl: KURI, colLang: 'mnc',
       dicts: [{ name: NAMES[0], seal: '大' }, { name: NAMES[1], seal: '新' }, { name: NAMES[2], seal: '和' }],
-      inputs: [{ id: 'mnc', label: '满文转写', lang: MNC, placeholder: '输入满文转写，如 abka、hūwa；也可输入汉字反查' }],
+      inputs: [{ id: 'mnc', label: '满文转写', lang: MNC }],
       legend: LEGEND_MNC + LEGEND_TAIL,
       sense: function (f) { return { d: f[0], hom: f[1], page: f[2], def: f[3] }; },
       looseOf: function (e) { return [{ r: e.key }]; },
@@ -98,11 +95,8 @@
       spine: function (c) {
         if (c.q && !c.def && !c.selectedEntry) return c.H.pane({ lbl: '满文', lang: 'mnc', script: MNC.toScript(c.q), tl: D(c.q) });
         if (c.top && (c.def || c.selectedEntry)) return c.H.pane({ lbl: '满文', lang: 'mnc', script: col(c.top), tl: D(c.top.key), from: fromLabel(c) });
-        return c.H.pane({ lbl: '满文', empty: '满文随输入显示' });
-      },
-      intro: '<h2>输入满文转写开始查询</h2>' +
-        '<p>输入时左栏随即写出满文。结果按完全相同、词首相同、词中包含、拼写相近的顺序排列；输入汉字或日文则在释义中反查。</p>' +
-        '<p>' + eg(['abka', 'morin', 'bithe', 'hūwa', 'gisun'], 'mnc') + eg(['马', '学问']) + '</p>'
+        return c.H.pane({ lbl: '满文' });
+      }
     };
   })();
 
@@ -127,7 +121,7 @@
     return {
       id: 'menghan', tab: '蒙汉', title: '蒙汉词典', data: 'dict/data/menghan', ver: VER, source: '栗林均词典', sourceUrl: KURI, colLang: 'mn',
       dicts: [{ name: '蒙汉词典', seal: '蒙' }],
-      inputs: [{ id: 'mn', label: '蒙文转写', lang: MN, placeholder: '输入蒙古文转写，如 mongγol、bičig；也可输入汉字反查' }],
+      inputs: [{ id: 'mn', label: '蒙文转写', lang: MN }],
       legend: LEGEND_MN + LEGEND_TAIL,
       sense: function (f) { return { d: f[0], hom: f[1], page: f[2], def: f[3], ipa: f[4], cyr: f[5] }; },
       looseOf: function (e) { return e.key.split('～').map(function (r) { return { r: r.trim() }; }); },
@@ -146,11 +140,8 @@
       spine: function (c) {
         if (c.q && !c.def && !c.selectedEntry) return c.H.pane({ lbl: '蒙文', lang: 'mn', script: MN.toScript(MN.normInput(c.q)), tl: MN.normInput(c.q) });
         if (c.top && (c.def || c.selectedEntry)) return c.H.pane({ lbl: '蒙文', lang: 'mn', script: col(c.top), tl: D(c.top.key), from: fromLabel(c) });
-        return c.H.pane({ lbl: '蒙文', empty: '蒙古文随输入显示' });
-      },
-      intro: '<h2>输入蒙古文转写开始查询</h2>' +
-        '<p>输入时左栏随即写出蒙古文。学术写法和栗林均的写法都可以输入，结果中的转写一律用学术写法。拿不准元音时，可以只输入辅音，如 mongγol 打 mngγl。词条另附西里尔蒙古文和国际音标；释义里的蒙古文词点一下即可查询。</p>' +
-        '<p>' + eg(['mongγol', 'bičig', 'aγula', 'köke', 'usu'], 'mn') + eg(['马', '学问']) + '</p>'
+        return c.H.pane({ lbl: '蒙文' });
+      }
     };
   })();
 
@@ -185,8 +176,8 @@
       dicts: NAMES.map(function (n, i) { return { name: n, seal: SEALS[i] }; }),
       // 按钮次序与清文鉴一致：满文在左、蒙文在右；本词典按蒙古文立词头，第一次打开默认蒙文
       inputs: [
-        { id: 'mnc', label: '满文转写', lang: MNC, placeholder: '输入满文转写，如 aiman、bithe；也可输入汉字反查' },
-        { id: 'mn', label: '蒙文转写', lang: MN, placeholder: '输入蒙古文转写，如 ayimaγ、bičig；也可输入汉字反查' }
+        { id: 'mnc', label: '满文转写', lang: MNC },
+        { id: 'mn', label: '蒙文转写', lang: MN }
       ],
       defaultInput: 'mn',
       legend: LEGEND_MN + LEGEND_MNC + LEGEND_TAIL,
@@ -208,16 +199,13 @@
       col: col,
       spine: function (c) {
         var live = c.q && !c.def && !c.selectedEntry, from = fromLabel(c);
-        var mnc = { lbl: '满文', lang: 'mnc', empty: '满文随输入显示' }, mn = { lbl: '蒙文', lang: 'mn', empty: '蒙古文随输入显示' };
+        var mnc = { lbl: '满文', lang: 'mnc' }, mn = { lbl: '蒙文', lang: 'mn' };
         if (live && c.inputId === 'mnc') { mnc.script = MNC.toScript(c.q); mnc.tl = MNC.display(c.q); }
         else if (c.top) { var p = manchuOf(c.top, c); if (p) { mnc.script = MNC.toScript(p); mnc.tl = MNC.display(p); mnc.from = from; } }
         if (live && c.inputId === 'mn') { mn.script = MN.toScript(MN.normInput(c.q), true); mn.tl = MN.normInput(c.q); }
         else if (c.top) { mn.script = col(c.top); mn.tl = MN.display(c.top.key); mn.from = from; }
         return c.H.pane(mnc) + c.H.pane(mn);
-      },
-      intro: '<h2>输入蒙古文或满文转写开始查询</h2>' +
-        '<p>先在上方选择输入蒙文转写还是满文转写。左栏并列满文和蒙古文：输入的一种随打随写，另一种取自首条结果；点击词条空白处，左栏改显示该词条。四部清代辞书可分别勾选，汉字输入则在译文中反查。蒙古文拿不准元音时，可以只输入辅音，如 ayimaγ 打 amγ。</p>' +
-        '<p>' + eg(['ayimaγ', 'bičig', 'morin'], 'mn') + eg(['aiman', 'bithe'], 'mnc') + eg(['部落', '馬']) + '</p>'
+      }
     };
   })();
 
@@ -252,8 +240,8 @@
       id: 'qingwenjian', tab: '清文鉴', title: '清文鉴词典', data: 'dict/data/qingwenjian', ver: VER, source: '栗林均词典', sourceUrl: KURI, colLang: 'mnc', twoPanes: true,
       dicts: NAMES.map(function (n, i) { return { name: n, seal: SEALS[i] }; }),
       inputs: [
-        { id: 'mnc', label: '满文转写', lang: MNC, placeholder: '输入满文转写，如 abka、bithe；也可输入汉字反查' },
-        { id: 'mn', label: '蒙文转写', lang: MN, placeholder: '输入蒙古文转写，如 tngri、bičig；也可输入汉字反查' }
+        { id: 'mnc', label: '满文转写', lang: MNC },
+        { id: 'mn', label: '蒙文转写', lang: MN }
       ],
       legend: LEGEND_MNC + LEGEND_MN + LEGEND_TAIL,
       sense: function (f) { return { d: f[0], hom: f[1], raw: f[2], zh: f[3], mn: f[4], expl: f[5], page: f[6], cyr: f[7] }; },
@@ -278,16 +266,13 @@
       col: col,
       spine: function (c) {
         var live = c.q && !c.def && !c.selectedEntry, from = fromLabel(c);
-        var mnc = { lbl: '满文', lang: 'mnc', empty: '满文随输入显示' }, mn = { lbl: '蒙文', lang: 'mn', empty: '蒙古文随输入显示' };
+        var mnc = { lbl: '满文', lang: 'mnc' }, mn = { lbl: '蒙文', lang: 'mn' };
         if (live && c.inputId === 'mnc') { mnc.script = MNC.toScript(c.q); mnc.tl = D(c.q); }
         else if (c.top) { mnc.script = col(c.top); mnc.tl = D(c.top.key); mnc.from = from; }
         if (live && c.inputId === 'mn') { mn.script = MN.toScript(MN.normInput(c.q), true); mn.tl = MN.normInput(c.q); }
         else if (c.top) { var p = mongolOf(c.top, c); if (p) { mn.script = MN.toScript(p, true); mn.tl = MN.display(p); mn.from = from; } }
         return c.H.pane(mnc) + c.H.pane(mn);
-      },
-      intro: '<h2>输入满文或蒙古文转写开始查询</h2>' +
-        '<p>收增订清文鉴、满蒙清文鉴、五体清文鉴、三合切音清文鉴、大清全书五部，可分别勾选。增订、满蒙两部以满文释满文，五体附日文译释，大清全书附汉文释义；释义里的满文词点一下即可查询。左栏并列满文和蒙古文，蒙古文原文由转写生成。蒙古文拿不准元音时，可以只输入辅音，如 bičig 打 bčg。</p>' +
-        '<p>' + eg(['abka', 'bithe', 'morin', 'aššafi'], 'mnc') + eg(['tngri', 'bičig'], 'mn') + eg(['天', '書']) + '</p>'
+      }
     };
   })();
 
@@ -329,10 +314,7 @@
       source: 'Steinert 词典', sourceUrl: 'https://dictionary.christian-steinert.de',
       dicts: DICTS,
       groups: [{ id: 'en', label: '藏英' }, { id: 'tib', label: '藏文释义' }, { id: 'skt', label: '藏梵' }],
-      panelNote: '各词典的版权属于原作者，鼠标移到词典名上可看出处。数据取自 ' +
-        '<a href="https://github.com/christiansteinert/tibetan-dictionary" target="_blank" rel="noopener">christiansteinert/tibetan-dictionary</a>；' +
-        '只有页码、没有文字的扫描本词典不收。',
-      inputs: [{ id: 'bo', label: '威利转写', lang: BO, placeholder: '输入威利转写，如 bkra shis、sangs rgyas；也可粘贴藏文' }],
+      inputs: [{ id: 'bo', label: '威利转写', lang: BO }],
       legend: (function () {
         var bo = function (w) { return BOC.toScript(w); };
         // 辅音字母本身带 a 音，表里写成 ka、kha，上面的藏文也是带 a 的字
@@ -372,12 +354,8 @@
       spine: function (c) {
         if (c.q && !c.def && !c.selectedEntry) { var w = BO.normInput(c.q); return c.H.pane({ lbl: '藏文', lang: 'bo', horizontal: true, script: BOC.toScript(w), tl: w }); }
         if (c.top && (c.def || c.selectedEntry)) return c.H.pane({ lbl: '藏文', lang: 'bo', horizontal: true, script: BOC.toScript(c.top.key), tl: c.top.key, from: fromLabel(c) });
-        return c.H.pane({ lbl: '藏文', empty: '藏文随输入显示' });
-      },
-      intro: '<h2>输入威利转写开始查询</h2>' +
-        '<p>收 Christian Steinert 藏文词典里的六十部词典，三十四万多个词头：藏英词典为主，另有藏文释藏文的辞书和藏梵对照。输入时左栏随即写出藏文，也可以直接粘贴藏文。' +
-        '要按英文找藏文，把右边的查询方式改为“英文反查”。词典很多，点上方“词典来源”可按语种勾选。</p>' +
-        '<p>' + eg(['bkra shis', 'sangs rgyas', 'byang chub sems', 'chos'], 'bo') + '</p>'
+        return c.H.pane({ lbl: '藏文' });
+      }
     };
   })();
 

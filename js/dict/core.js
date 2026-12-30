@@ -185,23 +185,18 @@
     function loadIndex() {
       if (loadingIdx) return loadingIdx;
       loadingIdx = fetchText(C.data + '.idx.txt' + C.ver).then(function (text) {
-        var lines = text.split('\n'), counts = C.dicts.map(function () { return 0; });
+        var lines = text.split('\n');
         for (var i = 0; i < lines.length; i++) {
           var f = lines[i].split('\t');
           var e = { i: E.length, key: f[0] || '', script: f[1] || '', mask: 0, alt: f[3] || '' };
           if (C.listDicts) {
             // 第三栏是收此词的词典序号，逗号分隔
             e.dl = f[2] ? f[2].split(',').map(Number) : [];
-            for (var k = 0; k < e.dl.length; k++) counts[e.dl[k]]++;
-          } else {
-            e.mask = +f[2] || 0;
-            for (var d = 0; d < C.dicts.length; d++) if (e.mask & (1 << d)) counts[d]++;
-          }
+          } else e.mask = +f[2] || 0;
           E.push(e);
         }
         state = 'index';
         if (C.loaded) C.loaded(E);
-        buildFilters(counts);
         idleLoose(inputId);
         run(true);
       }, function (err) { loadingIdx = null; failed(err); throw err; });
@@ -578,7 +573,7 @@
       // 左栏的一栏：标题、竖排原文、底部转写与复制按钮
       pane: function (o) {
         var h = '<div class="dx-pane">' + (o.lbl ? '<div class="dx-lbl">' + esc(o.lbl) + '</div>' : '') + '<div class="dx-script">';
-        if (!o.script) return h + '<span class="dx-empty">' + esc(o.empty || '原文随输入显示') + '</span></div></div>';
+        if (!o.script) return h + '</div></div>';   // 还没有输入：这一栏空着
         return h + '<div class="dx-v' + (o.horizontal ? ' h' : '') + '" lang="' + (o.lang || '') + '">' + esc(o.script) + '</div></div>' +
           '<div class="dx-foot"><div class="dx-tl">' + esc(o.tl || '') + '</div>' + (o.from ? '<div class="dx-from">' + esc(o.from) + '</div>' : '') +
           '<button type="button" class="dx-copy" data-copy="' + esc(o.script) + '" data-label="复制' + esc(o.lbl || '原文') + '">复制' + esc(o.lbl || '原文') + '</button></div></div>';
@@ -789,8 +784,9 @@
       if (!keepScroll) selected = -1;
       if (!q) {
         lastHits = []; lastQ = '';
-        statusEl.innerHTML = '<span>' + (state !== 'none' ? '词库共 <b>' + E.length.toLocaleString() + '</b> 个词头' : '正在载入词库…' + (C.loadingNote ? '（' + esc(C.loadingNote) + '）' : '')) + '</span>';
-        listEl.innerHTML = '<div class="dx-note">' + C.intro + '</div>' + histHtml();
+        // 输入框空着：词库读完后状态行也空着（空的状态行不显示，见 css/dict.css），下面只列查询历史
+        statusEl.innerHTML = state !== 'none' ? '' : '<span>正在载入词库…' + (C.loadingNote ? '（' + esc(C.loadingNote) + '）' : '') + '</span>';
+        listEl.innerHTML = histHtml();
         drawSpine(); return;
       }
       var mode = modeEl.value;
@@ -840,7 +836,6 @@
       if (!id || id === inputId || !C.inputs.some(function (x) { return x.id === id; })) return;
       inputId = id; store.set('input', id);
       root.querySelectorAll('[data-input]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-input') === id); });
-      qEl.placeholder = input().placeholder;
       if (state !== 'none') idleLoose(id);
       // “模糊查询”只有蒙古文输入有：换成满文输入时隐藏，并取消
       var fz = q$('.dx-fz-btn');
@@ -860,8 +855,8 @@
     }
 
     // ---------- 查询历史 ----------
-    // 查过的词记在浏览器里，每部词典各记各的，新的在前，最多 HISTORY_MAX 条。输入框空着时显示在结果区。
-    // 何时记下：按回车、点示例词或释义里的词、点历史里的词，或者打完字停下 1.5 秒且有结果。
+    // 查过的词记在浏览器里，每部词典各记各的，新的在前，最多 HISTORY_MAX 条。输入框空着时显示在结果区；一条也没有时不显示。
+    // 何时记下：按回车、点释义里的词、点历史里的词，或者打完字停下 1.5 秒且有结果。
     var HISTORY_MAX = 30;
     var hist = store.get('history', []), histEditing = false, histTimer = 0, histAutoAt = 0;
     if (!Array.isArray(hist)) hist = [];
@@ -880,6 +875,7 @@
       store.set('history', hist);
     }
     function histHtml() {
+      if (!hist.length) return '';
       var tag = function (h) {
         if (h.m === 'def') return '<small>反查</small>';
         if (C.inputs.length > 1 && !CJK.test(h.q)) {
@@ -889,16 +885,13 @@
         return '';
       };
       return '<section class="dx-hist' + (histEditing ? ' editing' : '') + '" aria-label="查询历史"><div class="dx-hhead"><h3>查询历史</h3>' +
-        (hist.length ? '<span class="dx-hn">' + hist.length + ' 条</span>' : '') +
-        (!hist.length ? '' : histEditing
+        (histEditing
           ? '<button type="button" class="dx-hbtn" data-hist="clear">全部删除</button><button type="button" class="dx-hbtn on" data-hist="done">完成</button>'
           : '<button type="button" class="dx-hbtn" data-hist="edit">删除</button>') + '</div>' +
-        (hist.length
-          ? '<ul class="dx-hlist">' + hist.map(function (h, k) {
-              return '<li><button type="button" class="dx-hq" data-hi="' + k + '"' + (histEditing ? ' title="删除这一条" aria-label="删除 ' + esc(h.q) + '"' : '') + '>' +
-                '<span>' + esc(h.q) + '</span>' + tag(h) + (histEditing ? '<i aria-hidden="true">×</i>' : '') + '</button></li>';
-            }).join('') + '</ul>'
-          : '<p class="dx-hempty">查过的词会记在这里，最多保留 ' + HISTORY_MAX + ' 条。</p>') + '</section>';
+        '<ul class="dx-hlist">' + hist.map(function (h, k) {
+          return '<li><button type="button" class="dx-hq" data-hi="' + k + '"' + (histEditing ? ' title="删除这一条" aria-label="删除 ' + esc(h.q) + '"' : '') + '>' +
+            '<span>' + esc(h.q) + '</span>' + tag(h) + (histEditing ? '<i aria-hidden="true">×</i>' : '') + '</button></li>';
+        }).join('') + '</ul></section>';
     }
     function drawHist() {
       var box = listEl.querySelector('.dx-hist');
@@ -1033,7 +1026,7 @@
       try { localStorage.setItem('dict-col', hide ? 'off' : 'on'); } catch (e) {}
       document.querySelectorAll('.dx-col-btn').forEach(function (b) { b.setAttribute('aria-pressed', !hide); });
     }
-    function buildFilters(counts) {
+    function buildFilters() {
       var html = '';
       if (C.inputs.length > 1) {
         html += '<span class="dx-grp" role="group" aria-label="输入方式"><span>输入</span>' + C.inputs.map(function (x) {
@@ -1043,8 +1036,7 @@
       if (groups) {
         html += '<span class="dx-grp"><span>词典来源</span><button type="button" class="dx-pick" aria-expanded="' + !panelEl.hidden + '">' + pickLabel() + '</button></span>';
       } else {
-        html += '<span class="dx-grp"><span>词典来源</span><span class="dx-one">' + H.seal(0) + '<span class="dx-name">' + esc(C.dicts[0].name) + '</span>' +
-          (counts ? '<span class="dx-n">' + E.length.toLocaleString() + ' 个词头</span>' : '') + '</span></span>';
+        html += '<span class="dx-grp"><span>词典来源</span><span class="dx-one">' + H.seal(0) + '<span class="dx-name">' + esc(C.dicts[0].name) + '</span></span></span>';
       }
       html += '<span class="dx-tools">' +
         (C.noCol ? '' : '<button type="button" class="dx-col-btn" aria-pressed="' + !colHidden() + '" title="每个词条左边的原文，显示或隐藏">' + (COL_NAME[C.colLang] || '原文词条') + '</button>') +
@@ -1055,19 +1047,18 @@
         '<button type="button" class="dx-legend-btn" aria-expanded="false">转写规则</button></span>';
       var f = q$('.dx-filters');
       f.innerHTML = html;
-      if (groups) buildPanel(counts);
+      if (groups) buildPanel();
     }
     /* 词典来源放在下拉框里，点“已选 x / y 部”打开，样子和“转写规则”的下拉框一样。
        藏文词典很多，按语种分组（设置里的 groups），每组可全选、全不选；
        其余词典没有分组，面板里就是一组。只有一部来源的词典不用面板。 */
-    var panelEl = q$('.dx-dictpanel'), lastCounts = null;
+    var panelEl = q$('.dx-dictpanel');
     var groups = C.groups || (C.dicts.length > 1 ? [{ id: '', label: '全部' }] : null);
     function groupIds(gid) {
       return C.dicts.map(function (d, i) { return (d.group || '') === gid ? i : -1; }).filter(function (i) { return i >= 0; });
     }
     function pickLabel() { return '已选 ' + enabled.filter(Boolean).length + ' / ' + C.dicts.length + ' 部'; }
-    function buildPanel(counts) {
-      lastCounts = counts || lastCounts;
+    function buildPanel() {
       panelEl.innerHTML = groups.map(function (g) {
         var ids = groupIds(g.id);
         ids.sort(function (a, b) { return (C.dicts[a].rank || 0) - (C.dicts[b].rank || 0); });   // 与词条里的次序一致
@@ -1078,10 +1069,9 @@
             return '<label class="dx-toggle" title="' + esc((d.about || []).join('\n')) + '"><input type="checkbox" data-pd="' + i + '"' + (enabled[i] ? ' checked' : '') + '>' +
               (d.abbr ? H.seal(i).replace('<button type="button"', '<span').replace('</button>', '</span>') : '<span class="dx-seal d' + sealColor(i) + '">' + esc(d.seal) + '</span>') +
               '<span class="dx-name">' + esc(d.name) +
-              (d.zh ? '<small>' + esc(d.zh) + '</small>' : d.about && d.about[0] && d.about[0] !== d.name ? '<small>' + esc(d.about[0]) + '</small>' : '') + '</span>' +
-              (lastCounts ? '<span class="dx-n">' + lastCounts[i].toLocaleString() + '</span>' : '') + '</label>';
+              (d.zh ? '<small>' + esc(d.zh) + '</small>' : d.about && d.about[0] && d.about[0] !== d.name ? '<small>' + esc(d.about[0]) + '</small>' : '') + '</span></label>';
           }).join('') + '</div></section>';
-      }).join('') + (C.panelNote ? '<p class="dx-pnote">' + C.panelNote + '</p>' : '');
+      }).join('');
     }
     function setEnabled(ids, v) {
       ids.forEach(function (i) { enabled[i] = v; });
@@ -1103,8 +1093,7 @@
     // 输入框每次打开网站都是空的；以前的版本把输入的词记在浏览器里，这里顺手删掉
     try { localStorage.removeItem('dict-' + C.id + '-q'); } catch (e) {}
     clearBtn.hidden = true;
-    qEl.placeholder = input().placeholder;
-    buildFilters(null);
+    buildFilters();
     run();
 
     return {
@@ -1139,7 +1128,7 @@
           return q;
         }, function () { return ''; });
       },
-      // 从别的栏目回到词典时调用：清空输入框，结果区回到说明和查询历史
+      // 从别的栏目回到词典时调用：清空输入框，结果区回到查询历史
       reset: function () {
         clearTimeout(histTimer); histEditing = false;
         qEl.value = ''; selected = -1; run();
